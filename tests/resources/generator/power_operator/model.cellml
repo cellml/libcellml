@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="power_operator">
+  <!-- Some test equations for the power operator (when used as an operator rather than as a function):
+   x1 = a ^ (b - c)
+   x2 = (a - c) ^ b
+   x3 = a ^ (-b)
+   x4 = (-a) ^ b
+   x5 = (a - c) ^ (b - c)
+   -->
+  <component name="c">
+    <variable name="a" units="dimensionless" initial_value="3"/>
+    <variable name="b" units="dimensionless" initial_value="5"/>
+    <variable name="c" units="dimensionless" initial_value="7"/>
+    <variable name="x1" units="dimensionless"/>
+    <variable name="x2" units="dimensionless"/>
+    <variable name="x3" units="dimensionless"/>
+    <variable name="x4" units="dimensionless"/>
+    <variable name="x5" units="dimensionless"/>
+    <math xmlns="http://www.w3.org/1998/Math/MathML">
+      <apply>
+        <eq/>
+        <ci>x1</ci>
+        <apply>
+          <power/>
+          <ci>a</ci>
+          <apply>
+            <minus/>
+            <ci>b</ci>
+            <ci>c</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x2</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <ci>a</ci>
+            <ci>c</ci>
+          </apply>
+          <ci>b</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x3</ci>
+        <apply>
+          <power/>
+          <ci>a</ci>
+          <apply>
+            <minus/>
+            <ci>b</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x4</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <ci>a</ci>
+          </apply>
+          <ci>b</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x5</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <ci>a</ci>
+            <ci>c</ci>
+          </apply>
+          <apply>
+            <minus/>
+            <ci>b</ci>
+            <ci>c</ci>
+          </apply>
+        </apply>
+      </apply>
+    </math>
+  </component>
+</model>
