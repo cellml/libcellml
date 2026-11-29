@@ -267,7 +267,6 @@ static constexpr RuleInformation ruleToInformation[] = {
     {Issue::ReferenceRule::UNSPECIFIED, "UNSPECIFIED", "", "", ""},
 };
 
-
 std::string Issue::referenceRuleAsString(ReferenceRule rule)
 {
     std::string data = ruleToInformation[static_cast<size_t>(rule)].name;
