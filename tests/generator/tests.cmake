@@ -8,5 +8,6 @@ set(${CURRENT_TEST}_SRCS
   ${CMAKE_CURRENT_LIST_DIR}/generatornot.cpp
   ${CMAKE_CURRENT_LIST_DIR}/generatorprofile.cpp
   ${CMAKE_CURRENT_LIST_DIR}/generatorunaryminus.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/generatorunaryplus.cpp
   ${CMAKE_CURRENT_LIST_DIR}/generatorvariabletracker.cpp
 )
