@@ -175,6 +175,12 @@ TEST(AsString, issueReferenceRule)
     EXPECT_EQ("unspecified", libcellml::Issue::referenceRuleAsString(libcellml::Issue::ReferenceRule::UNSPECIFIED));
 }
 
+TEST(AsString, issueReferenceRuleInvalid)
+{
+    EXPECT_THROW(libcellml::Issue::referenceRuleAsString(static_cast<libcellml::Issue::ReferenceRule>(-1)), std::out_of_range);
+    EXPECT_THROW(libcellml::Issue::referenceRuleAsString(static_cast<libcellml::Issue::ReferenceRule>(static_cast<int>(libcellml::Issue::ReferenceRule::UNSPECIFIED) + 1)), std::out_of_range);
+}
+
 TEST(AsString, unitsPrefix)
 {
     EXPECT_EQ("atto", libcellml::Units::prefixAsString(libcellml::Units::Prefix::ATTO));
