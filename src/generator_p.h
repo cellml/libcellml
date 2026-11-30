@@ -57,13 +57,12 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
 
     double scalingFactor(const AnalyserModelPtr &analyserModel, const VariablePtr &variable) const;
 
-    bool isNegativeNumber(const AnalyserEquationAstPtr &ast) const;
-
     bool isRelationalOperator(const AnalyserEquationAstPtr &ast) const;
     bool isAndOperator(const AnalyserEquationAstPtr &ast) const;
     bool isOrOperator(const AnalyserEquationAstPtr &ast) const;
     bool isXorOperator(const AnalyserEquationAstPtr &ast) const;
     bool isLogicalOperator(const AnalyserEquationAstPtr &ast) const;
+    bool isNotOperator(const AnalyserEquationAstPtr &ast) const;
     bool isPlusOperator(const AnalyserEquationAstPtr &ast) const;
     bool isMinusOperator(const AnalyserEquationAstPtr &ast) const;
     bool isTimesOperator(const AnalyserEquationAstPtr &ast) const;
@@ -73,6 +72,10 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
     bool isPiecewiseStatement(const AnalyserEquationAstPtr &ast) const;
 
     AnalyserEquationAstPtr unaryPlusOperand(const AnalyserEquationAstPtr &ast) const;
+    AnalyserEquationAstPtr negatedOperand(const AnalyserEquationAstPtr &ast) const;
+    AnalyserEquationAstPtr doubleNegationOperand(const AnalyserEquationAstPtr &ast) const;
+    bool isDoubleNegationOfPiecewiseStatement(const AnalyserEquationAstPtr &ast) const;
+    AnalyserEquationAstPtr generatedAst(const AnalyserEquationAstPtr &ast) const;
 
     void updateVariableInfoSizes(size_t &componentSize, size_t &nameSize,
                                  size_t &unitsSize,

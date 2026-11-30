@@ -81,7 +81,7 @@ void objectiveFunction0(double *u, double *f, void *data)
     algebraicVariables[1] = u[1];
     algebraicVariables[2] = u[2];
 
-    f[0] = 2.0*algebraicVariables[2]+algebraicVariables[1]-2.0*algebraicVariables[0]-(-1.0);
+    f[0] = 2.0*algebraicVariables[2]+algebraicVariables[1]-2.0*algebraicVariables[0]+1.0;
     f[1] = 3.0*algebraicVariables[2]-3.0*algebraicVariables[1]-algebraicVariables[0]-5.0;
     f[2] = algebraicVariables[2]-2.0*algebraicVariables[1]+3.0*algebraicVariables[0]-6.0;
 }
