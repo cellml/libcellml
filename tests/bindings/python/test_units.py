@@ -364,5 +364,6 @@ class UnitsTestCase(unittest.TestCase):
         self.assertEqual("ampere", Units.standardUnitAsString(Units.StandardUnit.AMPERE))
         self.assertEqual("lumen", Units_standardUnitAsString(Units.StandardUnit.LUMEN))
 
+
 if __name__ == '__main__':
     unittest.main()
