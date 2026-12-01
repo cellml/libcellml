@@ -16,6 +16,7 @@ limitations under the License.
 
 #include "libcellml/issue.h"
 
+#include <array>
 #include <stdexcept>
 
 #include "issue_p.h"
