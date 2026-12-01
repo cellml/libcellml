@@ -116,7 +116,6 @@ public:
      *
      * @return The string version of the @ref Prefix.
      */
-
     static std::string prefixAsString(Prefix prefix);
 
     /**
@@ -172,7 +171,6 @@ public:
      *
      * @return The string version of the @ref StandardUnit.
      */
-
     static std::string standardUnitAsString(StandardUnit standardUnit);
 
     /**

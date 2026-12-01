@@ -91,7 +91,6 @@ public:
      *
      * @return The string version of the @ref InterfaceType.
      */
-
     static std::string interfaceTypeAsString(InterfaceType interfaceType);
 
     /**
