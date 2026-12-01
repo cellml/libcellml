@@ -16,6 +16,8 @@ limitations under the License.
 
 #include "libcellml/analysermodel.h"
 
+#include <stdexcept>
+
 #include "analysermodel_p.h"
 #include "analyservariable_p.h"
 #include "utilities.h"
@@ -116,15 +118,24 @@ AnalyserModel::Type AnalyserModel::type() const
 std::string AnalyserModel::typeAsString(Type type)
 {
     switch (type) {
-    case AnalyserModel::Type::UNKNOWN:               return "unknown";
-    case AnalyserModel::Type::ALGEBRAIC:             return "algebraic";
-    case AnalyserModel::Type::DAE:                   return "dae";
-    case AnalyserModel::Type::INVALID:               return "invalid";
-    case AnalyserModel::Type::NLA:                   return "nla";
-    case AnalyserModel::Type::ODE:                   return "ode";
-    case AnalyserModel::Type::OVERCONSTRAINED:       return "overconstrained";
-    case AnalyserModel::Type::UNDERCONSTRAINED:      return "underconstrained";
-    case AnalyserModel::Type::UNSUITABLY_CONSTRAINED: return "unsuitably_constrained";
+    case AnalyserModel::Type::UNKNOWN:
+        return "unknown";
+    case AnalyserModel::Type::ALGEBRAIC:
+        return "algebraic";
+    case AnalyserModel::Type::DAE:
+        return "dae";
+    case AnalyserModel::Type::INVALID:
+        return "invalid";
+    case AnalyserModel::Type::NLA:
+        return "nla";
+    case AnalyserModel::Type::ODE:
+        return "ode";
+    case AnalyserModel::Type::OVERCONSTRAINED:
+        return "overconstrained";
+    case AnalyserModel::Type::UNDERCONSTRAINED:
+        return "underconstrained";
+    case AnalyserModel::Type::UNSUITABLY_CONSTRAINED:
+        return "unsuitably_constrained";
     }
 
     throw std::out_of_range("AnalyserModel::typeAsString: invalid type.");
