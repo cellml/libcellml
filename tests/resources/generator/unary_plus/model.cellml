@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="unary_plus">
+  <!-- Some test equations for the unary plus operator:
+   dx/dt = 1
+   x1 = t * (+(t + x0))
+   x2 = t - (+(t + x0))
+   x3 = t / (+(t + x0))
+   x4 = (+(t > 5.5 or x0)) and x0
+   x5 = (+(t > 5.5)) * x0
+   x6 = (+(t + x0)) * t
+   x7 = t / (+(t * x0))
+   x8 = t + (+(+(t > 5.5)))
+   x9 = -(+(t + x0))
+   x10 = -(+(t * x0))
+   x11 = t - (+(-x0))
+   x12 = root(+(t + x0), x0)
+   x13 = x0 or (+(t > 5.5 and x0))
+   -->
+  <component name="c">
+    <variable name="t" units="dimensionless"/>
+    <variable name="x" units="dimensionless" initial_value="0"/>
+    <variable name="x0" units="dimensionless" initial_value="3"/>
+    <variable name="x1" units="dimensionless"/>
+    <variable name="x2" units="dimensionless"/>
+    <variable name="x3" units="dimensionless"/>
+    <variable name="x4" units="dimensionless"/>
+    <variable name="x5" units="dimensionless"/>
+    <variable name="x6" units="dimensionless"/>
+    <variable name="x7" units="dimensionless"/>
+    <variable name="x8" units="dimensionless"/>
+    <variable name="x9" units="dimensionless"/>
+    <variable name="x10" units="dimensionless"/>
+    <variable name="x11" units="dimensionless"/>
+    <variable name="x12" units="dimensionless"/>
+    <variable name="x13" units="dimensionless"/>
+    <math xmlns="http://www.w3.org/1998/Math/MathML" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>t</ci>
+          </bvar>
+          <ci>x</ci>
+        </apply>
+        <cn cellml:units="dimensionless">1</cn>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x1</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x2</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x3</ci>
+        <apply>
+          <divide/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x4</ci>
+        <apply>
+          <and/>
+          <apply>
+            <plus/>
+            <apply>
+              <or/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x5</ci>
+        <apply>
+          <times/>
+          <apply>
+            <plus/>
+            <apply>
+              <gt/>
+              <ci>t</ci>
+              <cn cellml:units="dimensionless">5.5</cn>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x6</ci>
+        <apply>
+          <times/>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x7</ci>
+        <apply>
+          <divide/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <times/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x8</ci>
+        <apply>
+          <plus/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x9</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <plus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x10</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <plus/>
+            <apply>
+              <times/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x11</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <minus/>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x12</ci>
+        <apply>
+          <root/>
+          <degree>
+            <apply>
+              <plus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </degree>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x13</ci>
+        <apply>
+          <or/>
+          <ci>x0</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <and/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+    </math>
+  </component>
+</model>
