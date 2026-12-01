@@ -1019,10 +1019,6 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
 
     auto astLeftChildCode = generateCode(ast->leftChild());
     auto astRightChildCode = generateCode(ast->rightChild());
-
-    // Look through any unary PLUS since it is generated as its operand alone (see generateCode()), so that we can
-    // determine what will actually be generated.
-
     auto astLeftChild = unaryPlusOperand(ast->leftChild());
     auto astRightChild = unaryPlusOperand(ast->rightChild());
 
@@ -1287,8 +1283,6 @@ std::string Generator::GeneratorImpl::generateMinusUnaryCode(const AnalyserEquat
     auto code = generateCode(ast->leftChild());
 
     // Determine whether parentheses should be added around the left code.
-    // Note: a unary PLUS is generated as its operand alone (see generateCode()), so we look through it to determine
-    //       what will actually be generated.
 
     auto astLeftChild = unaryPlusOperand(ast->leftChild());
 
