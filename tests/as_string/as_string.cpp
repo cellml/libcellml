@@ -250,7 +250,7 @@ TEST(AsString, variableInterfaceType)
 
 TEST(AsString, analyserModelType)
 {
-    EXPECT_EQ("algebriac", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::ALGEBRAIC));
+    EXPECT_EQ("algebraic", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::ALGEBRAIC));
     EXPECT_EQ("dae", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::DAE));
     EXPECT_EQ("invalid", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::INVALID));
     EXPECT_EQ("nla", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::NLA));
