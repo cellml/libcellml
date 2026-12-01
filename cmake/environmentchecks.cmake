@@ -78,7 +78,7 @@ else ()
       execute_process(COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/python_package_check.py exclude-until-coverage-plugin
         RESULT_VARIABLE TEST_COVERAGE_RESULT OUTPUT_QUIET ERROR_QUIET)
       # Update TEST_COVERAGE_RESULT with test outcome.
-      set(TEST_COVERAGE_RESULT ${TEST_COVERAGE_RESULT} CACHE INTERNAL "Result of testing for Python coverage." FORCE)
+      set(TEST_COVERAGE_RESULT ${TEST_COVERAGE_RESULT} CACHE INTERNAL "Result of testing for Python coverage.")
       if(TEST_COVERAGE_RESULT STREQUAL "0")
         set(HAVE_COVERAGE TRUE)
         message(STATUS "Performing Test HAVE_COVERAGE - Success")
