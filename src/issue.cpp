@@ -16,7 +16,6 @@ limitations under the License.
 
 #include "libcellml/issue.h"
 
-#include <iterator>
 #include <stdexcept>
 
 #include "issue_p.h"
@@ -270,14 +269,29 @@ static constexpr RuleInformation ruleToInformation[] = {
 
 std::string Issue::referenceRuleAsString(ReferenceRule rule)
 {
+    static const auto names = [] {
+        std::array<std::string, std::size(ruleToInformation)> res;
+
+        for (size_t i = 0; i < res.size(); ++i) {
+            res[i] = ruleToInformation[i].name;
+
+            for (auto &c : res[i]) {
+                if ((c >= 'A') && (c <= 'Z')) {
+                    c = static_cast<char>(c - 'A' + 'a');
+                }
+            }
+        }
+
+        return res;
+    }();
+
     const auto index = static_cast<size_t>(rule);
-    if (index >= std::size(ruleToInformation)) {
+
+    if (index >= names.size()) {
         throw std::out_of_range("Issue::referenceRuleAsString: invalid reference rule.");
     }
 
-    std::string data = ruleToInformation[index].name;
-    std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return std::tolower(c); });
-    return data;
+    return names[index];
 }
 
 std::string Issue::referenceHeading() const
