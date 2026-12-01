@@ -699,7 +699,6 @@ TEST(Parser, modelWithInvalidUnits)
 
 TEST(Parser, unitAttributesWithLeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign.
     const std::string in =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"model_name\">\n"
@@ -734,11 +733,19 @@ TEST(Parser, unitAttributesWithDegenerateRealNumbers)
         "    <unit exponent=\"-.\" units=\"volt\"/>\n"
         "    <unit exponent=\"-\" units=\"ampere\"/>\n"
         "    <unit exponent=\".\" units=\"second\"/>\n"
+        "    <unit exponent=\"+\" units=\"metre\"/>\n"
+        "    <unit exponent=\"+.\" units=\"kelvin\"/>\n"
+        "    <unit exponent=\".e1\" units=\"mole\"/>\n"
+        "    <unit exponent=\"1e+\" units=\"candela\"/>\n"
         "  </units>\n"
         "  <units name=\"degenerate_multipliers\">\n"
         "    <unit multiplier=\"-.\" units=\"volt\"/>\n"
         "    <unit multiplier=\"-\" units=\"ampere\"/>\n"
         "    <unit multiplier=\".\" units=\"second\"/>\n"
+        "    <unit multiplier=\"+\" units=\"metre\"/>\n"
+        "    <unit multiplier=\"+.\" units=\"kelvin\"/>\n"
+        "    <unit multiplier=\".e1\" units=\"mole\"/>\n"
+        "    <unit multiplier=\"1e+\" units=\"candela\"/>\n"
         "  </units>\n"
         "</model>\n";
 
@@ -746,9 +753,17 @@ TEST(Parser, unitAttributesWithDegenerateRealNumbers)
         "Unit referencing 'volt' in units 'degenerate_exponents' has an exponent with the value '-.' that is not a representation of a CellML real valued number.",
         "Unit referencing 'ampere' in units 'degenerate_exponents' has an exponent with the value '-' that is not a representation of a CellML real valued number.",
         "Unit referencing 'second' in units 'degenerate_exponents' has an exponent with the value '.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'metre' in units 'degenerate_exponents' has an exponent with the value '+' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'kelvin' in units 'degenerate_exponents' has an exponent with the value '+.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'mole' in units 'degenerate_exponents' has an exponent with the value '.e1' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'candela' in units 'degenerate_exponents' has an exponent with the value '1e+' that is not a representation of a CellML real valued number.",
         "Unit referencing 'volt' in units 'degenerate_multipliers' has a multiplier with the value '-.' that is not a representation of a CellML real valued number.",
         "Unit referencing 'ampere' in units 'degenerate_multipliers' has a multiplier with the value '-' that is not a representation of a CellML real valued number.",
         "Unit referencing 'second' in units 'degenerate_multipliers' has a multiplier with the value '.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'metre' in units 'degenerate_multipliers' has a multiplier with the value '+' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'kelvin' in units 'degenerate_multipliers' has a multiplier with the value '+.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'mole' in units 'degenerate_multipliers' has a multiplier with the value '.e1' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'candela' in units 'degenerate_multipliers' has a multiplier with the value '1e+' that is not a representation of a CellML real valued number.",
     };
 
     libcellml::ParserPtr parser = libcellml::Parser::create();

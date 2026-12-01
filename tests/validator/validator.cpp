@@ -296,7 +296,6 @@ TEST(Validator, invalidVariableInitialValuesAndInterfaces)
 
 TEST(Validator, variableInitialValuesWithLeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign.
     libcellml::ValidatorPtr validator = libcellml::Validator::create();
     libcellml::ModelPtr model = libcellml::Model::create();
     libcellml::ComponentPtr c1 = libcellml::Component::create();
@@ -1058,7 +1057,6 @@ libcellml::ModelPtr createModelWithMath(const std::string &math)
 
 TEST(Validator, mathCnElementsWithLeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign.
     const std::string math =
         "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
         "  <apply>\n"
@@ -1145,7 +1143,6 @@ TEST(Validator, mathEmptyCnElements)
 
 TEST(Validator, mathDegreeElementsWithLeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign.
     const std::string math =
         "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
         "  <apply>\n"
@@ -1282,7 +1279,6 @@ TEST(Validator, mathDegreeElementsWithEmptyCnElements)
 
 TEST(Validator, mathLogbaseElementsWithLeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign.
     const std::string math =
         "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
         "  <apply>\n"

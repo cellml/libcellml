@@ -229,8 +229,6 @@ bool isCellMLBasicReal(const std::string &candidate)
             if (beginsWithSign) {
                 numbersOnlyCandidate.erase(0, 1);
             }
-            // What is left must be one or more digits, so that strings such
-            // as "-", "." and "-." are not mistaken for a number.
             return isNonNegativeCellMLInteger(numbersOnlyCandidate);
         }
     }

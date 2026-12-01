@@ -22,8 +22,6 @@ limitations under the License.
 
 TEST(GeneratorLeadingPlusSign, numbersWithALeadingPlusSign)
 {
-    // CellML 2.0 section 1.3.3.2: a real number string may begin with a '+' sign. The sign is not
-    // needed in the generated code and, in C, "voi + +2.0" written as "voi++2.0" doesn't compile.
     auto parser = libcellml::Parser::create();
     auto model = parser->parseModel(fileContents("generator/leading_plus_sign/model.cellml"));
 

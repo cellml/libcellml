@@ -914,10 +914,7 @@ std::string Generator::GeneratorImpl::generateMethodBodyCode(const std::string &
 
 std::string generateDoubleCode(const std::string &value)
 {
-    // A real number may begin with a '+' sign (CellML 2.0 section 1.3.3.2),
-    // but we don't need it in the generated code. In C, it would even turn
-    // "voi + +2.0" into "voi++2.0", which doesn't compile.
-
+    // Drop any leading '+', otherwise "voi + +2.0" is generated as "voi++2.0".
     auto number = (value.rfind('+', 0) == 0) ? value.substr(1) : value;
 
     if (number.find('.') != std::string::npos) {

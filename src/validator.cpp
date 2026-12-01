@@ -2244,7 +2244,7 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
         auto isValidDegree = false;
 
         if (siblingCount == 1) {
-            // Used with a 'degree' element.
+            // Used with a 'bvar' element.
 
             isValidDegree = isSecondMathmlSibling(parentNode, node, component)
                             && hasOneMathmlChild(node, component);
