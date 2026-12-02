@@ -247,3 +247,22 @@ TEST(AsString, variableInterfaceType)
     EXPECT_EQ("private", libcellml::Variable::interfaceTypeAsString(libcellml::Variable::InterfaceType::PRIVATE));
     EXPECT_EQ("public_and_private", libcellml::Variable::interfaceTypeAsString(libcellml::Variable::InterfaceType::PUBLIC_AND_PRIVATE));
 }
+
+TEST(AsString, analyserModelType)
+{
+    EXPECT_EQ("algebraic", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::ALGEBRAIC));
+    EXPECT_EQ("dae", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::DAE));
+    EXPECT_EQ("invalid", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::INVALID));
+    EXPECT_EQ("nla", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::NLA));
+    EXPECT_EQ("ode", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::ODE));
+    EXPECT_EQ("overconstrained", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::OVERCONSTRAINED));
+    EXPECT_EQ("underconstrained", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::UNDERCONSTRAINED));
+    EXPECT_EQ("unknown", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::UNKNOWN));
+    EXPECT_EQ("unsuitably_constrained", libcellml::AnalyserModel::typeAsString(libcellml::AnalyserModel::Type::UNSUITABLY_CONSTRAINED));
+}
+
+TEST(AsString, anaylserModelTypeInvalid)
+{
+    EXPECT_THROW(libcellml::AnalyserModel::typeAsString(static_cast<libcellml::AnalyserModel::Type>(-1)), std::out_of_range);
+    EXPECT_THROW(libcellml::AnalyserModel::typeAsString(static_cast<libcellml::AnalyserModel::Type>(static_cast<int>(libcellml::AnalyserModel::Type::UNSUITABLY_CONSTRAINED) + 1)), std::out_of_range);
+}
