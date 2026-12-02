@@ -929,8 +929,7 @@ std::string Generator::GeneratorImpl::generateMethodBodyCode(const std::string &
 
 std::string generateDoubleCode(const std::string &value)
 {
-    // Drop any leading '+', otherwise "voi + +2.0" is generated as "voi++2.0".
-    auto number = (value.rfind('+', 0) == 0) ? value.substr(1) : value;
+    auto number = value.starts_with('+') ? value.substr(1) : value;
 
     if (number.find('.') != std::string::npos) {
         return number;
