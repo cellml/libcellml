@@ -988,17 +988,19 @@ std::string Generator::GeneratorImpl::generateMethodBodyCode(const std::string &
 
 std::string generateDoubleCode(const std::string &value)
 {
-    if (value.find('.') != std::string::npos) {
-        return value;
+    auto number = value.starts_with('+') ? value.substr(1) : value;
+
+    if (number.find('.') != std::string::npos) {
+        return number;
     }
 
-    auto ePos = value.find_first_of("eE");
+    auto ePos = number.find_first_of("eE");
 
     if (ePos == std::string::npos) {
-        return value + ".0";
+        return number + ".0";
     }
 
-    return value.substr(0, ePos) + ".0" + value.substr(ePos);
+    return number.substr(0, ePos) + ".0" + number.substr(ePos);
 }
 
 std::string Generator::GeneratorImpl::generateDoubleOrVariableNameCode(const VariablePtr &variable)
@@ -1099,7 +1101,7 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
     auto astRightChildIsDoubleNegation = doubleNegationOperand(astRightOperand) != nullptr;
 
     // Determine whether parentheses should be added around the left and/or
-    // right piece of code, and this based on the precedence of the operators
+    // right piece of code, and this is based on the precedence of the operators
     // used in CellML, which are listed below from higher to lower precedence:
     //  1. Parentheses                                           [Left to right]
     //  2. POWER (as an operator, not as a function, i.e.        [Left to right]
@@ -1358,7 +1360,7 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
         if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
             || isPlusOperator(astRightChild)
-            || isMinusOperator(astLeftChild)
+            || isMinusOperator(astRightChild)
             || isTimesOperator(astRightChild)
             || isDivideOperator(astRightChild)
             || isPowerOperator(astRightChild)
@@ -1417,9 +1419,9 @@ std::string Generator::GeneratorImpl::generateMinusUnaryCode(const AnalyserEquat
     // Determine whether parentheses should be added around the left code.
     // Note: we look through any unary PLUS and double negation (see generatedAst()) to determine what will actually be
     //       generated. Also, the code may start with a unary MINUS (i.e. the profile's minus string) or with a negative
-    //       number (whose sign is always '-', irrespective of the profile, see negatedOperand()). Either way, we want to
-    //       avoid two consecutive minus signs, e.g. -(-2.0*b) rather than --2.0*b (or  - -2.0*b with a minus string of
-    //       " - ").
+    //       number (whose sign is always '-', irrespective of the profile, see negatedOperand()). Either way, we want
+    //       to avoid two consecutive minus signs, e.g. -(-2.0*b) rather than --2.0*b (or  - -2.0*b with a minus string
+    //       of " - ").
 
     auto astLeftChild = generatedAst(ast->leftChild());
 
