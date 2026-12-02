@@ -3125,7 +3125,7 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
         if (equationType == AnalyserEquation::Type::EXTERNAL) {
             for (const auto &unknownVariable : internalEquation->mUnknownVariables) {
                 for (const auto &dependency : unknownVariable->mDependencies) {
-                    variableDependencies.push_back(dependency);
+                    variableDependencies.push_back(dependency.lock());
                 }
             }
         } else {

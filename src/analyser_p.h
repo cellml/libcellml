@@ -30,10 +30,12 @@ struct AnalyserInternalVariable;
 
 using AnalyserInternalEquationWeakPtr = std::weak_ptr<AnalyserInternalEquation>;
 using AnalyserInternalEquationPtr = std::shared_ptr<AnalyserInternalEquation>;
+using AnalyserInternalVariableWeakPtr = std::weak_ptr<AnalyserInternalVariable>;
 using AnalyserInternalVariablePtr = std::shared_ptr<AnalyserInternalVariable>;
 
 using AnalyserInternalEquationWeakPtrs = std::vector<AnalyserInternalEquationWeakPtr>;
 using AnalyserInternalEquationPtrs = std::vector<AnalyserInternalEquationPtr>;
+using AnalyserInternalVariableWeakPtrs = std::vector<AnalyserInternalVariableWeakPtr>;
 using AnalyserInternalVariablePtrs = std::vector<AnalyserInternalVariablePtr>;
 
 using AnalyserEquationPtrs = std::vector<AnalyserEquationPtr>;
@@ -64,7 +66,7 @@ struct AnalyserInternalVariable
 
     VariablePtr mInitialisingVariable;
     VariablePtr mVariable;
-    AnalyserInternalVariablePtrs mDependencies;
+    AnalyserInternalVariableWeakPtrs mDependencies;
 
     static AnalyserInternalVariablePtr create(const VariablePtr &variable);
 
