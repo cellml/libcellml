@@ -22,7 +22,7 @@ limitations under the License.
 
 TEST(GeneratorUnaryMinus, example01)
 {
-    // rates[0] = --1.0;
+    // rates[0] = -(-1.0); where -1.0 is a negative number, i.e. rates[0] = 1.0;
     auto parser = libcellml::Parser::create();
     auto model = parser->parseModel(fileContents("generator/unary_minus/example_01.cellml"));
 
@@ -37,7 +37,7 @@ TEST(GeneratorUnaryMinus, example01)
 
     auto implementationCode = generator->implementationCode(analyser->analyserModel());
 
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-1.0);\n") != std::string::npos);
+    EXPECT_TRUE(implementationCode.find("rates[0] = 1.0;\n") != std::string::npos);
 }
 
 TEST(GeneratorUnaryMinus, example02)
@@ -82,7 +82,7 @@ TEST(GeneratorUnaryMinus, example03)
 
 TEST(GeneratorUnaryMinus, example04)
 {
-    // rates[0] = -(-1.0);
+    // rates[0] = -(-1.0); where -1.0 is a unary minus applied to 1.0, i.e. rates[0] = 1.0;
     auto parser = libcellml::Parser::create();
     auto model = parser->parseModel(fileContents("generator/unary_minus/example_04.cellml"));
 
@@ -97,7 +97,7 @@ TEST(GeneratorUnaryMinus, example04)
 
     auto implementationCode = generator->implementationCode(analyser->analyserModel());
 
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-1.0);\n") != std::string::npos);
+    EXPECT_TRUE(implementationCode.find("rates[0] = 1.0;\n") != std::string::npos);
 }
 
 TEST(GeneratorUnaryMinus, example05)
@@ -142,7 +142,7 @@ TEST(GeneratorUnaryMinus, example06)
 
 TEST(GeneratorUnaryMinus, example07)
 {
-    // rates[0] = constants[1]-(-constants[0]);
+    // rates[0] = constants[1]-(-constants[0]), i.e. rates[0] = constants[1]+constants[0];
     auto parser = libcellml::Parser::create();
     auto model = parser->parseModel(fileContents("generator/unary_minus/example_07.cellml"));
 
@@ -157,7 +157,7 @@ TEST(GeneratorUnaryMinus, example07)
 
     auto implementationCode = generator->implementationCode(analyser->analyserModel());
 
-    EXPECT_TRUE(implementationCode.find("rates[0] = constants[1]-(-constants[0]);\n") != std::string::npos);
+    EXPECT_TRUE(implementationCode.find("rates[0] = constants[1]+constants[0];\n") != std::string::npos);
 }
 
 TEST(GeneratorUnaryPlus, operandWithParentheses)
@@ -186,7 +186,7 @@ TEST(GeneratorUnaryPlus, operandWithParentheses)
     EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[7] = voi+(voi > 5.5);\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[8] = -(voi+constants[0]);\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[9] = -voi*constants[0];\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[10] = voi-(-constants[0]);\n"));
+    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[10] = voi+constants[0];\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[11] = pow(constants[0], 1.0/(voi+constants[0]));\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[12] = constants[0] || ((voi > 5.5) && constants[0]);\n"));
 
@@ -202,7 +202,75 @@ TEST(GeneratorUnaryPlus, operandWithParentheses)
     EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[7] = voi+gt_func(voi, 5.5)\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[8] = -(voi+constants[0])\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[9] = -voi*constants[0]\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[10] = voi-(-constants[0])\n"));
+    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[10] = voi+constants[0]\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[11] = pow(constants[0], 1.0/(voi+constants[0]))\n"));
     EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[12] = or_func(constants[0], and_func(gt_func(voi, 5.5), constants[0]))\n"));
+}
+
+TEST(GeneratorUnary, unaryMinusDoubleNegation)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_minus_double_negation/model.cellml"));
+
+    EXPECT_NE(nullptr, model);
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_double_negation/model.h", generator->interfaceCode(analyserModel));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_double_negation/model.c", generator->implementationCode(analyserModel));
+
+    auto profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_double_negation/model.py", generator->implementationCode(analyserModel, profile));
+
+    profile = libcellml::GeneratorProfile::create();
+
+    profile->setHasPowerOperator(true);
+    profile->setPowerString("^");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_double_negation/model_power.out", generator->implementationCode(analyserModel, profile));
+
+    profile->setHasNotOperator(false);
+    profile->setNotString("not");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_double_negation/model_power_not.out", generator->implementationCode(analyserModel, profile));
+}
+
+TEST(GeneratorUnary, unaryMinusNegativeNumberOperand)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_minus_negative_number_operand/model.cellml"));
+
+    EXPECT_NE(nullptr, model);
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_negative_number_operand/model.h", generator->interfaceCode(analyserModel));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_negative_number_operand/model.c", generator->implementationCode(analyserModel));
+
+    auto profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_negative_number_operand/model.py", generator->implementationCode(analyserModel, profile));
+
+    // A profile with a minus string other than "-", but where a negative number still starts with "-".
+
+    profile = libcellml::GeneratorProfile::create();
+
+    profile->setMinusString(" - ");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus_negative_number_operand/model.out", generator->implementationCode(analyserModel, profile));
 }

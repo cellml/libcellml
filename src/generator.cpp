@@ -130,19 +130,6 @@ double Generator::GeneratorImpl::scalingFactor(const AnalyserModelPtr &analyserM
     return Units::scalingFactor(analyserVariable->variable()->units(), variable->units());
 }
 
-bool Generator::GeneratorImpl::isNegativeNumber(const AnalyserEquationAstPtr &ast) const
-{
-    if (ast->type() == AnalyserEquationAst::Type::CN) {
-        double doubleValue;
-
-        convertToDouble(ast->value(), doubleValue);
-
-        return doubleValue < 0.0;
-    }
-
-    return false;
-}
-
 bool Generator::GeneratorImpl::isRelationalOperator(const AnalyserEquationAstPtr &ast) const
 {
     switch (ast->type()) {
@@ -188,6 +175,12 @@ bool Generator::GeneratorImpl::isLogicalOperator(const AnalyserEquationAstPtr &a
     //       determine whether parentheses should be added around some code.
 
     return isAndOperator(ast) || isOrOperator(ast) || isXorOperator(ast);
+}
+
+bool Generator::GeneratorImpl::isNotOperator(const AnalyserEquationAstPtr &ast) const
+{
+    return (ast->type() == AnalyserEquationAst::Type::NOT)
+           && mProfile->hasNotOperator();
 }
 
 bool Generator::GeneratorImpl::isPlusOperator(const AnalyserEquationAstPtr &ast) const
@@ -241,6 +234,72 @@ AnalyserEquationAstPtr Generator::GeneratorImpl::unaryPlusOperand(const Analyser
     }
 
     return res;
+}
+
+AnalyserEquationAstPtr Generator::GeneratorImpl::negatedOperand(const AnalyserEquationAstPtr &ast) const
+{
+    // Return the AST of a, if the code generated for the given AST is a negation, i.e. -a, or nullptr otherwise. To
+    // that end, we look through any unary PLUS (which is generated as its operand alone, see generateCode()) and unary
+    // MINUS, keeping track of the number of the latter since -(-a) is generated as a (see generateMinusUnaryCode()).
+    // Note: a negative number, e.g. -3, is also a negation, in which case we return a new AST for its absolute value,
+    //       e.g. 3.
+
+    auto res = ast;
+    auto negated = false;
+
+    while ((isPlusOperator(res) || isMinusOperator(res)) && (res->rightChild() == nullptr)) {
+        if (isMinusOperator(res)) {
+            negated = !negated;
+        }
+
+        res = res->leftChild();
+    }
+
+    // Note: we check the value as written in the model, so its sign is always '-', irrespective of the profile.
+
+    if ((res->type() == AnalyserEquationAst::Type::CN)
+        && (res->value().rfind('-', 0) == 0)) {
+        if (negated) {
+            return nullptr;
+        }
+
+        auto absoluteValue = AnalyserEquationAst::create();
+
+        absoluteValue->setType(AnalyserEquationAst::Type::CN);
+        absoluteValue->setValue(res->value().substr(1));
+
+        return absoluteValue;
+    }
+
+    return negated ? res : nullptr;
+}
+
+AnalyserEquationAstPtr Generator::GeneratorImpl::doubleNegationOperand(const AnalyserEquationAstPtr &ast) const
+{
+    // Return the AST of a, if the given AST (looking through any unary PLUS) is a double negation, i.e. -(-a), or
+    // nullptr otherwise.
+
+    auto res = unaryPlusOperand(ast);
+
+    return (isMinusOperator(res) && (res->rightChild() == nullptr)) ? negatedOperand(res->leftChild()) : nullptr;
+}
+
+bool Generator::GeneratorImpl::isDoubleNegationOfPiecewiseStatement(const AnalyserEquationAstPtr &ast) const
+{
+    auto astDoubleNegationOperand = doubleNegationOperand(ast);
+
+    return (astDoubleNegationOperand != nullptr) && isPiecewiseStatement(astDoubleNegationOperand);
+}
+
+AnalyserEquationAstPtr Generator::GeneratorImpl::generatedAst(const AnalyserEquationAstPtr &ast) const
+{
+    // Return the AST that corresponds to the code that will actually be generated for the given AST, i.e. looking
+    // through any unary PLUS (see unaryPlusOperand()) and any double negation (since -(-a) is generated as a, see
+    // generateMinusUnaryCode()). This is needed to determine whether parentheses should be added around some code.
+
+    auto astDoubleNegationOperand = doubleNegationOperand(ast);
+
+    return (astDoubleNegationOperand != nullptr) ? astDoubleNegationOperand : unaryPlusOperand(ast);
 }
 
 void Generator::GeneratorImpl::updateVariableInfoSizes(size_t &componentSize,
@@ -1018,11 +1077,28 @@ std::string Generator::GeneratorImpl::generateVariableNameCode(const VariablePtr
 std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op, const AnalyserEquationAstPtr &ast)
 {
     // Generate the code for the left and right branches of the given AST.
+    // Note: a-(-b) is generated as a+b, which gives exactly the same result (incl. for NaN and signed zero), but is
+    //       easier to read. So, for a MINUS, we generate the code for b rather than for -b as the right branch.
 
+    auto astNegatedRightChild = isMinusOperator(ast) ? negatedOperand(ast->rightChild()) : nullptr;
+    auto astRightOperand = (astNegatedRightChild != nullptr) ? astNegatedRightChild : ast->rightChild();
     auto astLeftChildCode = generateCode(ast->leftChild());
-    auto astRightChildCode = generateCode(ast->rightChild());
-    auto astLeftChild = unaryPlusOperand(ast->leftChild());
-    auto astRightChild = unaryPlusOperand(ast->rightChild());
+    auto astRightChildCode = generateCode(astRightOperand);
+
+    // Look through any unary PLUS and double negation (see generatedAst()), so that we can determine what will actually
+    // be generated.
+
+    auto astLeftChild = generatedAst(ast->leftChild());
+    auto astRightChild = generatedAst(astRightOperand);
+
+    // A double negation, e.g. -(-(b+c)), is generated as its operand, i.e. b+c here, but it acts as a pair of
+    // parentheses. So, we must add those parentheses back wherever not having them would change the way the code gets
+    // evaluated, even if we wouldn't otherwise add parentheses there. For instance, a+(b+c) is generated as a+b+c, but
+    // a+(-(-(b+c))) must be generated as a+(b+c) since a+b+c gets evaluated as (a+b)+c, which might give a (slightly)
+    // different result.
+
+    auto astLeftChildIsDoubleNegation = doubleNegationOperand(ast->leftChild()) != nullptr;
+    auto astRightChildIsDoubleNegation = doubleNegationOperand(astRightOperand) != nullptr;
 
     // Determine whether parentheses should be added around the left and/or
     // right piece of code, and this is based on the precedence of the operators
@@ -1049,7 +1125,9 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
 
         if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
-            || isPiecewiseStatement(astRightChild)) {
+            || isPiecewiseStatement(astRightChild)
+            || (astRightChildIsDoubleNegation
+                && (isPlusOperator(astRightChild) || isMinusOperator(astRightChild)))) {
             astRightChildCode = "(" + astRightChildCode + ")";
         }
     } else if (isMinusOperator(ast)) {
@@ -1059,13 +1137,34 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             astLeftChildCode = "(" + astLeftChildCode + ")";
         }
 
-        if (isNegativeNumber(astRightChild)
-            || isRelationalOperator(astRightChild)
+        if (astNegatedRightChild != nullptr) {
+            // We are generating a+b rather than a-(-b), so add parentheses as for a PLUS, but also around a PLUS or a
+            // MINUS since a-(-(b+c)) must be generated as a+(b+c) and not as a+b+c, which would be evaluated as
+            // (a+b)+c and might therefore give a (slightly) different result.
+
+            if (isRelationalOperator(astRightChild)
+                || isLogicalOperator(astRightChild)
+                || isPlusOperator(astRightChild)
+                || isMinusOperator(astRightChild)
+                || isPiecewiseStatement(astRightChild)) {
+                astRightChildCode = "(" + astRightChildCode + ")";
+            }
+
+            return astLeftChildCode + mProfile->plusString() + astRightChildCode;
+        }
+
+        // Note: the right code may start with a unary MINUS (i.e. the profile's minus string) or with a negative number
+        //       (whose sign is always '-', irrespective of the profile, see negatedOperand()). Either way, we want to
+        //       avoid two consecutive minus signs, e.g. a-(-2.0*b) rather than a--2.0*b (or a - -2.0*b with a minus
+        //       string of " - ").
+
+        if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
             || isPlusOperator(astRightChild)
             || isMinusOperator(astRightChild)
             || isPiecewiseStatement(astRightChild)
-            || (astRightChildCode.rfind(mProfile->minusString(), 0) == 0)) {
+            || (astRightChildCode.rfind(mProfile->minusString(), 0) == 0)
+            || (astRightChildCode.rfind('-', 0) == 0)) {
             astRightChildCode = "(" + astRightChildCode + ")";
         }
     } else if (isTimesOperator(ast)) {
@@ -1082,7 +1181,9 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
 
         if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
-            || isPiecewiseStatement(astRightChild)) {
+            || isPiecewiseStatement(astRightChild)
+            || (astRightChildIsDoubleNegation
+                && (isTimesOperator(astRightChild) || isDivideOperator(astRightChild)))) {
             astRightChildCode = "(" + astRightChildCode + ")";
         } else if (isPlusOperator(astRightChild)
                    || isMinusOperator(astRightChild)) {
@@ -1113,6 +1214,24 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             if (astRightChild->rightChild() != nullptr) {
                 astRightChildCode = "(" + astRightChildCode + ")";
             }
+        }
+    } else if (isRelationalOperator(ast)) {
+        // Note: we don't add parentheses around anything here, except around a double negation of a relational or
+        //       logical operator or of a PIECEWISE (as an operator). For instance, a < (-(-(b > c))) must be generated
+        //       as a < (b > c) and not as a < b > c, which would be evaluated as (a < b) > c.
+
+        if (astLeftChildIsDoubleNegation
+            && (isRelationalOperator(astLeftChild)
+                || isLogicalOperator(astLeftChild)
+                || isPiecewiseStatement(astLeftChild))) {
+            astLeftChildCode = "(" + astLeftChildCode + ")";
+        }
+
+        if (astRightChildIsDoubleNegation
+            && (isRelationalOperator(astRightChild)
+                || isLogicalOperator(astRightChild)
+                || isPiecewiseStatement(astRightChild))) {
+            astRightChildCode = "(" + astRightChildCode + ")";
         }
     } else if (isAndOperator(ast)) {
         // Note: according to the precedence rules above, we only need to
@@ -1232,7 +1351,9 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             || isMinusOperator(astLeftChild)
             || isTimesOperator(astLeftChild)
             || isDivideOperator(astLeftChild)
-            || isPiecewiseStatement(astLeftChild)) {
+            || isPiecewiseStatement(astLeftChild)
+            || (astLeftChildIsDoubleNegation
+                && (isNotOperator(astLeftChild) || isPowerOperator(astLeftChild) || isRootOperator(astLeftChild)))) {
             astLeftChildCode = "(" + astLeftChildCode + ")";
         }
 
@@ -1254,11 +1375,13 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             || isMinusOperator(astRightChild)
             || isTimesOperator(astRightChild)
             || isDivideOperator(astRightChild)
-            || isPiecewiseStatement(astRightChild)) {
+            || isPiecewiseStatement(astRightChild)
+            || (astRightChildIsDoubleNegation
+                && (isNotOperator(astRightChild) || isPowerOperator(astRightChild) || isRootOperator(astRightChild)))) {
             astRightChildCode = "(" + astRightChildCode + ")";
         }
 
-        auto astLeftChildLeftChild = unaryPlusOperand(astLeftChild->leftChild());
+        auto astLeftChildLeftChild = generatedAst(astLeftChild->leftChild());
 
         if (isRelationalOperator(astLeftChildLeftChild)
             || isLogicalOperator(astLeftChildLeftChild)
@@ -1281,20 +1404,34 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
 std::string Generator::GeneratorImpl::generateMinusUnaryCode(const AnalyserEquationAstPtr &ast)
 {
     // Generate the code for the left branch of the given AST.
+    // Note: -(-a) is generated as a, which gives exactly the same result (incl. for NaN and signed zero), but is easier
+    //       to read. The double negation does, however, act as a pair of parentheses, which are added back where
+    //       needed (see generateOperatorCode() and the PIECE case in generateCode()).
+
+    auto astDoubleNegationOperand = doubleNegationOperand(ast);
+
+    if (astDoubleNegationOperand != nullptr) {
+        return generateCode(astDoubleNegationOperand);
+    }
 
     auto code = generateCode(ast->leftChild());
 
     // Determine whether parentheses should be added around the left code.
+    // Note: we look through any unary PLUS and double negation (see generatedAst()) to determine what will actually be
+    //       generated. Also, the code may start with a unary MINUS (i.e. the profile's minus string) or with a negative
+    //       number (whose sign is always '-', irrespective of the profile, see negatedOperand()). Either way, we want
+    //       to avoid two consecutive minus signs, e.g. -(-2.0*b) rather than --2.0*b (or  - -2.0*b with a minus string
+    //       of " - ").
 
-    auto astLeftChild = unaryPlusOperand(ast->leftChild());
+    auto astLeftChild = generatedAst(ast->leftChild());
 
     if (isRelationalOperator(astLeftChild)
         || isLogicalOperator(astLeftChild)
         || isPlusOperator(astLeftChild)
         || isMinusOperator(astLeftChild)
-        || isNegativeNumber(astLeftChild)
         || isPiecewiseStatement(astLeftChild)
-        || (code.rfind(mProfile->minusString(), 0) == 0)) {
+        || (code.rfind(mProfile->minusString(), 0) == 0)
+        || (code.rfind('-', 0) == 0)) {
         code = "(" + code + ")";
     }
 
@@ -1310,10 +1447,10 @@ std::string Generator::GeneratorImpl::generateNotUnaryCode(const AnalyserEquatio
     // Determine whether parentheses should be added around the left code.
     // Note: NOT has a higher precedence than all the binary operators, except POWER (as an operator), and than
     //       PIECEWISE (as an operator), so parentheses are needed around any of them, but not around a unary
-    //       MINUS or another NOT. A unary PLUS is generated as its operand alone (see generateCode()), so we look
-    //       through it to determine what will actually be generated.
+    //       MINUS or another NOT. We look through any unary PLUS and double negation (see generatedAst()) to determine
+    //       what will actually be generated.
 
-    auto astOperand = unaryPlusOperand(ast->leftChild());
+    auto astOperand = generatedAst(ast->leftChild());
 
     if (isRelationalOperator(astOperand)
         || isLogicalOperator(astOperand)
@@ -1694,10 +1831,26 @@ std::string Generator::GeneratorImpl::generateCode(const AnalyserEquationAstPtr 
             code = generateCode(ast->leftChild()) + generatePiecewiseElseCode(mProfile->nanString());
         }
     } break;
-    case AnalyserEquationAst::Type::PIECE:
-        code = generatePiecewiseIfCode(generateCode(ast->rightChild()), generateCode(ast->leftChild()));
+    case AnalyserEquationAst::Type::PIECE: {
+        auto conditionCode = generateCode(ast->rightChild());
+        auto valueCode = generateCode(ast->leftChild());
 
-        break;
+        // A double negation of a PIECEWISE (as an operator) is generated as that PIECEWISE (see
+        // generateMinusUnaryCode()), but it acts as a pair of parentheses which we must keep around the value (e.g.,
+        // in Python, (a if b else c) if d else e is not the same as a if b else c if d else e) and around the condition
+        // (unless the profile already puts the condition between parentheses, as is the case for C).
+
+        if (isDoubleNegationOfPiecewiseStatement(ast->leftChild())) {
+            valueCode = "(" + valueCode + ")";
+        }
+
+        if (isDoubleNegationOfPiecewiseStatement(ast->rightChild())
+            && (mProfile->conditionalOperatorIfString().find("([CONDITION])") == std::string::npos)) {
+            conditionCode = "(" + conditionCode + ")";
+        }
+
+        code = generatePiecewiseIfCode(conditionCode, valueCode);
+    } break;
     case AnalyserEquationAst::Type::OTHERWISE:
         code = generateCode(ast->leftChild());
 
