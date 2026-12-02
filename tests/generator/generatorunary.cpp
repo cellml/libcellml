@@ -20,14 +20,16 @@ limitations under the License.
 
 #include <libcellml>
 
+// Unary min/max tests.
+
 namespace {
 
-std::string implementationCode(const std::string &fileName, bool needMaxFunction)
+static void expectUnaryMinMaxExample(const std::string &example, bool needMaxFunction)
 {
     auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents(fileName));
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_min_max/" + example + ".cellml"));
 
-    EXPECT_NE(nullptr, model);
+    EXPECT_EQ(size_t(0), parser->issueCount());
 
     auto analyser = libcellml::Analyser::create();
 
@@ -40,59 +42,57 @@ std::string implementationCode(const std::string &fileName, bool needMaxFunction
     EXPECT_FALSE(analyserModel->needMinFunction());
     EXPECT_EQ(needMaxFunction, analyserModel->needMaxFunction());
 
-    return libcellml::Generator::create()->implementationCode(analyserModel);
+    auto generator = libcellml::Generator::create();
+    auto profile = libcellml::GeneratorProfile::create();
+
+    profile->setInterfaceFileNameString(example + ".h");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".h", generator->interfaceCode(analyserModel, profile));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".c", generator->implementationCode(analyserModel, profile));
+
+    profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".py", generator->implementationCode(analyserModel, profile));
 }
 
 } // namespace
 
-// Test cases for the generator of unary min and max functions.
-
-TEST(GeneratorUnaryMinMax, example01)
+TEST(GeneratorUnary, unaryMinMaxExample01)
 {
     // algebraicVariables[0] = min(voi);
 
-    auto code = implementationCode("generator/unary_min_max/example_01.cellml", false);
-
-    EXPECT_TRUE(code.find("algebraicVariables[0] = voi;\n") != std::string::npos);
+    expectUnaryMinMaxExample("example_01", false);
 }
 
-TEST(GeneratorUnaryMinMax, example02)
+TEST(GeneratorUnary, unaryMinMaxExample02)
 {
     // algebraicVariables[0] = max(voi);
 
-    auto code = implementationCode("generator/unary_min_max/example_02.cellml", false);
-
-    EXPECT_TRUE(code.find("algebraicVariables[0] = voi;\n") != std::string::npos);
+    expectUnaryMinMaxExample("example_02", false);
 }
 
-TEST(GeneratorUnaryMinMax, example03)
+TEST(GeneratorUnary, unaryMinMaxExample03)
 {
     // computedConstants[0] = 2.0*min(constants[1]+constants[0]);
 
-    auto code = implementationCode("generator/unary_min_max/example_03.cellml", false);
-
-    EXPECT_TRUE(code.find("computedConstants[0] = 2.0*(constants[1]+constants[0]);\n") != std::string::npos);
+    expectUnaryMinMaxExample("example_03", false);
 }
 
-TEST(GeneratorUnaryMinMax, example04)
+TEST(GeneratorUnary, unaryMinMaxExample04)
 {
     // computedConstants[0] = 2.0*max(constants[1]+constants[0]);
 
-    auto code = implementationCode("generator/unary_min_max/example_04.cellml", false);
-
-    EXPECT_TRUE(code.find("computedConstants[0] = 2.0*(constants[1]+constants[0]);\n") != std::string::npos);
+    expectUnaryMinMaxExample("example_04", false);
 }
 
-TEST(GeneratorUnaryMinMax, example05)
+TEST(GeneratorUnary, unaryMinMaxExample05)
 {
     // algebraicVariables[0] = max(min(voi), constants[0]);
 
-    auto code = implementationCode("generator/unary_min_max/example_05.cellml", true);
-
-    EXPECT_TRUE(code.find("algebraicVariables[0] = max(voi, constants[0]);\n") != std::string::npos);
+    expectUnaryMinMaxExample("example_05", true);
 }
 
-// Test cases for the generator of unary minus functions.
+// Unary minus tests.
 
 TEST(GeneratorUnaryMinus, example01)
 {
