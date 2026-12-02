@@ -911,6 +911,30 @@ TEST(Generator, cellmlLeadingPlusSign)
     EXPECT_EQ_FILE_CONTENTS("generator/cellml_leading_plus_sign/model.py", generator->implementationCode(analyserModel, profile));
 }
 
+TEST(Generator, notOperandWithParentheses)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_not/model.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_not/model.h", generator->interfaceCode(analyserModel));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_not/model.c", generator->implementationCode(analyserModel));
+
+    auto profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_not/model.py", generator->implementationCode(analyserModel, profile));
+}
+
 TEST(Generator, dependentEqns)
 {
     auto parser = libcellml::Parser::create();
