@@ -929,17 +929,19 @@ std::string Generator::GeneratorImpl::generateMethodBodyCode(const std::string &
 
 std::string generateDoubleCode(const std::string &value)
 {
-    if (value.find('.') != std::string::npos) {
-        return value;
+    auto number = value.starts_with('+') ? value.substr(1) : value;
+
+    if (number.find('.') != std::string::npos) {
+        return number;
     }
 
-    auto ePos = value.find_first_of("eE");
+    auto ePos = number.find_first_of("eE");
 
     if (ePos == std::string::npos) {
-        return value + ".0";
+        return number + ".0";
     }
 
-    return value.substr(0, ePos) + ".0" + value.substr(ePos);
+    return number.substr(0, ePos) + ".0" + number.substr(ePos);
 }
 
 std::string Generator::GeneratorImpl::generateDoubleOrVariableNameCode(const VariablePtr &variable)
