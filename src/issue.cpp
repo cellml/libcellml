@@ -16,7 +16,8 @@ limitations under the License.
 
 #include "libcellml/issue.h"
 
-#include <iterator>
+#include <array>
+#include <stdexcept>
 
 #include "issue_p.h"
 #include "utilities.h"
@@ -74,6 +75,21 @@ AnyCellmlElementPtr Issue::item() const
 }
 
 /**
+ * @brief Map Level to their string versions.
+ *
+ * An internal map used to convert a Issue::Level into its string version.
+ */
+static const std::map<Issue::Level, std::string> levelToString = {
+    {Issue::Level::ERROR, "error"},
+    {Issue::Level::MESSAGE, "message"},
+    {Issue::Level::WARNING, "warning"}};
+
+std::string Issue::levelAsString(Level level)
+{
+    return levelToString.at(level);
+}
+
+/**
  * @brief Map ReferenceRules to their section titles.
  *
  * An internal map used to convert a Issue::ReferenceRule into its heading string.
@@ -88,7 +104,7 @@ struct RuleInformation
 };
 
 static constexpr RuleInformation ruleToInformation[] = {
-    {Issue::ReferenceRule::UNDEFINED, "", "", "", ""},
+    {Issue::ReferenceRule::UNDEFINED, "UNDEFINED", "", "", ""},
 
     // Validation errors related to the CellML Specification:
     {Issue::ReferenceRule::XML, "XML", "1.2.1.1", baseSpecificationUrl, "specA02"},
@@ -249,29 +265,50 @@ static constexpr RuleInformation ruleToInformation[] = {
     {Issue::ReferenceRule::GENERATOR_EXTERNALLY_NEEDED_VARIABLE_NOT_UNTRACKABLE, "GENERATOR_EXTERNALLY_NEEDED_VARIABLE_NOT_UNTRACKABLE", "", docsUrl, ""},
 
     // Placeholder for further references:
-    {Issue::ReferenceRule::UNSPECIFIED, "", "", "", ""},
+    {Issue::ReferenceRule::UNSPECIFIED, "UNSPECIFIED", "", "", ""},
 };
 
-static const RuleInformation &ruleInformation(Issue::ReferenceRule rule)
+std::string Issue::referenceRuleAsString(ReferenceRule rule)
 {
-    return ruleToInformation[static_cast<size_t>(rule)];
+    static const auto names = [] {
+        std::array<std::string, std::size(ruleToInformation)> res;
+
+        for (size_t i = 0; i < res.size(); ++i) {
+            res[i] = ruleToInformation[i].name;
+
+            for (auto &c : res[i]) {
+                if ((c >= 'A') && (c <= 'Z')) {
+                    c = static_cast<char>(c - 'A' + 'a');
+                }
+            }
+        }
+
+        return res;
+    }();
+
+    const auto index = static_cast<size_t>(rule);
+
+    if (index >= names.size()) {
+        throw std::out_of_range("Issue::referenceRuleAsString: invalid reference rule.");
+    }
+
+    return names[index];
 }
 
 std::string Issue::referenceHeading() const
 {
-    return ruleInformation(referenceRule()).heading;
+    return ruleToInformation[static_cast<size_t>(referenceRule())].heading;
 }
 
 std::string Issue::url() const
 {
-    const auto &information = ruleInformation(referenceRule());
-    std::string baseUrl = information.baseUrl;
+    const auto information = ruleToInformation[static_cast<size_t>(referenceRule())];
 
     if (*information.heading == '\0') {
-        return baseUrl + "?issue=" + information.name;
+        return std::string(information.baseUrl) + "?issue=" + information.name;
     }
 
-    return baseUrl + information.page + ".html?issue=" + information.name;
+    return std::string(information.baseUrl) + information.page + ".html?issue=" + information.name;
 }
 
 } // namespace libcellml
