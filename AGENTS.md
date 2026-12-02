@@ -2,7 +2,6 @@
 
 Guidance for anyone contributing to libCellML, whether a person or an AI coding tool.
 It points to the project's documentation for what is already written down, and spells out the rules that are followed in practice but not documented yet.
-Some pages in `docs/` were written before the project moved to GitHub Actions and the `main` branch; where they differ from this file, this file describes how the project works today.
 
 ## Where things are written down
 
@@ -12,9 +11,9 @@ Some pages in `docs/` were written before the project moved to GitHub Actions an
 | Dependency versions | `docs/versions.rst` |
 | Configuring and building | `docs/configure_and_build.rst`, with the CMake options in `docs/dev_configuration_options.rst` |
 | Running tests, coverage and formatting checks | `docs/testing.rst` |
-| The contribution process: issues, topic branches, test-driven development, pull requests, review feedback | `docs/contributing.rst` |
+| The contribution process: issues, topic branches, test-driven development, pull requests, commit messages, review feedback, approvals | `docs/contributing.rst` |
 | What reviewers check before merging | `docs/review_process.rst` |
-| Coding standards: naming, indentation, Doxygen comments, test names | `docs/coding_standards.rst` |
+| Coding standards: naming, indentation, spelling, compiler warnings, comments, Doxygen comments, test names, rules checked by the tests | `docs/coding_standards.rst` |
 | Developer utilities, such as updating the generator profile SHA-1 values | `docs/dev_utilities.rst` |
 | Code formatting | `.clang-format` |
 | What CI runs on every pull request | `.github/workflows/ci.yml` and `.github/workflows/spell-check.yml` |
@@ -30,31 +29,6 @@ libCellML is a C++20 library for reading, validating, analysing and generating c
 - `tests/<area>/`: GoogleTest tests, one folder per area (`parser`, `validator`, `generator`, ...). Each folder lists its source files in `tests.cmake`.
 - `tests/resources/`: CellML models and expected output used by the tests.
 - `tests/bindings/python/` and `tests/bindings/javascript/`: tests for the bindings.
-
-## Pull requests
-
-These add to `docs/contributing.rst`, or update it where it is out of date.
-
-- Pull requests target `main`. Branch from the latest `main` of `cellml/libcellml`; the `develop` branch in the docs no longer exists.
-- CI runs on GitHub Actions. The Buildbot mentioned in the docs is no longer used.
-- The pull request title becomes its line in the changelog, which is generated from pull request titles at release time. Write the title as a short description of the change. Don't edit `docs/changelogs/` by hand.
-- For contributors outside the organisation, GitHub may hold CI runs until a maintainer approves them.
-- Pushing new commits dismisses earlier approvals, so reviewers approve again after the last push.
-- Maintainers may merge `main` into your branch to keep it up to date. Pull before you push, and don't force-push a branch that is under review.
-- When replying to a review comment with a commit SHA, the SHA on its own is enough; reviewers can see what changed.
-- Commit messages are short sentences ending with a full stop. Some start with the area they change, for example `Generator: add parentheses around the NOT operand, if needed.`
-
-## Code
-
-These add to `docs/coding_standards.rst`.
-
-- Use British spelling in code, messages and documentation (`analyser`, `behaviour`, `initialise`).
-- Warnings are errors by default (the `TWAE` option): `-Wall -W -Werror` with GCC and Clang, and `/W4 /WX` with MSVC. A warning that only one compiler reports fails CI on that platform.
-- Keep code comments short and only where they add something. Public API is documented with Doxygen in the headers, so don't repeat that documentation in the source files.
-- New source files start with the Apache licence header used in the existing files.
-- Validation follows the normative rules of the CellML 2.0 specification. If an example in the specification disagrees with its rule, follow the rule and point out the difference in the pull request.
-- Library sources must not include `debug.h`; the `are_debug_utilities_used` test checks this.
-- `Issue::ReferenceRule` in `src/api/libcellml/issue.h` and `ruleToInformation` in `src/issue.cpp` must list the same rules in the same order; the `are_issue_reference_rules_consistent` test checks this.
 
 ## Tests
 

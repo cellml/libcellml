@@ -16,6 +16,24 @@ The following is a list of exceptions/deviations from the Google style guide tha
  * :wikipedia:`camelCase</Camel_case>` class method names.
  * Indent core code four spaces at a time (no tabs); for CMake files use two space indentation.
 
+Spelling and licence
+====================
+
+ * Use British spelling in code, messages and documentation, for example :code:`analyser`, :code:`behaviour` and :code:`initialise`.
+ * New source files start with the Apache licence header used in the existing files.
+
+Compiler warnings
+=================
+
+ * Warnings are treated as errors by default (the :code:`TWAE` CMake option): :code:`-Wall -W -Werror` with GCC and Clang, and :code:`/W4 /WX` with MSVC.
+   A warning that only one compiler reports fails CI on that platform.
+
+Code comments
+=============
+
+ * Keep code comments short and only where they add something.
+ * Public API is documented with Doxygen in the headers, so don't repeat that documentation in the source files.
+
 Doxygen comments
 ================
 
@@ -42,3 +60,15 @@ Weak pointers
 =============
 
  * The return value of :code:`std::weak_ptr<T>::lock()` should only be tested if it may be equal to :code:`nullptr`.
+
+Following the CellML specification
+==================================
+
+ * Validation follows the normative rules of the CellML 2.0 specification.
+   If an example in the specification disagrees with its rule, follow the rule and point out the difference in the pull request.
+
+Rules checked by the tests
+==========================
+
+ * Library sources must not include :code:`debug.h`; the :code:`are_debug_utilities_used` test checks this.
+ * :code:`Issue::ReferenceRule` in :code:`src/api/libcellml/issue.h` and :code:`ruleToInformation` in :code:`src/issue.cpp` must list the same rules in the same order; the :code:`are_issue_reference_rules_consistent` test checks this.
