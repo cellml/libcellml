@@ -65,11 +65,7 @@ foreach(_INDEX RANGE ${_LAST_INDEX})
     message(FATAL_ERROR "ruleToInformation entry #${_INDEX} is for '${_ENTRY_RULE}', but Issue::ReferenceRule value #${_INDEX} is '${_RULE}'.")
   endif()
 
-  if(_RULE STREQUAL "UNDEFINED" OR _RULE STREQUAL "UNSPECIFIED")
-    set(_EXPECTED_NAME "")
-  else()
-    set(_EXPECTED_NAME ${_RULE})
-  endif()
+  set(_EXPECTED_NAME ${_RULE})
 
   if(NOT _ENTRY_NAME STREQUAL _EXPECTED_NAME)
     message(FATAL_ERROR "ruleToInformation entry for '${_RULE}' has name '${_ENTRY_NAME}', but '${_EXPECTED_NAME}' was expected.")
