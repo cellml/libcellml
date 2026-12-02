@@ -16,6 +16,8 @@ limitations under the License.
 
 #pragma once
 
+#include <unordered_map>
+
 #include "libcellml/generator.h"
 
 #include "libcellml/generatorprofile.h"
@@ -42,6 +44,8 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
     GeneratorProfilePtr mProfile;
     GeneratorVariableTrackerPtr mVariableTracker;
 
+    std::unordered_map<const AnalyserVariable *, size_t> mTrackedIndexCache;
+
     void reset();
 
     std::string analyserVariableIndexString(const AnalyserVariablePtr &analyserVariable);
@@ -67,6 +71,8 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
     bool isPowerOperator(const AnalyserEquationAstPtr &ast) const;
     bool isRootOperator(const AnalyserEquationAstPtr &ast) const;
     bool isPiecewiseStatement(const AnalyserEquationAstPtr &ast) const;
+
+    AnalyserEquationAstPtr unaryPlusOperand(const AnalyserEquationAstPtr &ast) const;
 
     void updateVariableInfoSizes(size_t &componentSize, size_t &nameSize,
                                  size_t &unitsSize,
@@ -118,6 +124,7 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
 
     std::string generateOperatorCode(const std::string &op, const AnalyserEquationAstPtr &ast);
     std::string generateMinusUnaryCode(const AnalyserEquationAstPtr &ast);
+    std::string generateNotUnaryCode(const AnalyserEquationAstPtr &ast);
     std::string generateOneParameterFunctionCode(const std::string &function, const AnalyserEquationAstPtr &ast);
     std::string generateTwoParameterFunctionCode(const std::string &function, const AnalyserEquationAstPtr &ast);
     std::string generatePiecewiseIfCode(const std::string &condition, const std::string &value) const;

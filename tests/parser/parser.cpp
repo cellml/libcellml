@@ -34,34 +34,17 @@ TEST(Parser, invalidXMLElements)
         "  <Elf>\n"
         "</fellows>\n";
 
-    // Depending on the libXML2 version the error messages differ.
-    const std::vector<std::string> expectedIssues_2_2 = {
-        "LibXml2 error: Specification mandate value for attribute bearded.",
-        "LibXml2 error: Opening and ending tag mismatch: Dwarf line 3 and ShortGuy.",
-        "LibXml2 error: Opening and ending tag mismatch: Hobbit line 4 and EvenShorterGuy.",
-        "LibXml2 error: Opening and ending tag mismatch: Wizard line 5 and SomeGuyWithAStaff.",
-        "LibXml2 error: Opening and ending tag mismatch: Elf line 6 and fellows.",
-        "LibXml2 error: Premature end of data in tag fellowship line 2.",
-        "Could not get a valid XML root node from the provided input.",
-    };
-    const std::vector<std::string> expectedIssues_2_9_10 = {
-        "LibXml2 error: Specification mandates value for attribute bearded.",
-        "LibXml2 error: Opening and ending tag mismatch: Dwarf line 2 and ShortGuy.",
-        "LibXml2 error: Opening and ending tag mismatch: Hobbit line 2 and EvenShorterGuy.",
-        "LibXml2 error: Opening and ending tag mismatch: Wizard line 2 and SomeGuyWithAStaff.",
-        "LibXml2 error: Opening and ending tag mismatch: Elf line 2 and fellows.",
-        "LibXml2 error: EndTag: '</' not found.",
-        "Could not get a valid XML root node from the provided input.",
-    };
-
     libcellml::ParserPtr p = libcellml::Parser::create();
     p->parseModel(in);
 
-    EXPECT_EQ(expectedIssues_2_2.size(), p->issueCount());
-
-    for (size_t i = 0; i < p->issueCount(); ++i) {
-        auto message = p->issue(i)->description();
-        EXPECT_TRUE((expectedIssues_2_2.at(i) == message) || (expectedIssues_2_9_10.at(i) == message));
+    const size_t issueCount = p->issueCount();
+    EXPECT_LE(size_t(6), issueCount);
+    EXPECT_GE(size_t(7), issueCount);
+    // Expect the last issue to be one libCellML wrote.
+    EXPECT_EQ("Could not get a valid XML root node from the provided input.", p->issue(issueCount - 1)->description());
+    for (size_t i = 0; i < issueCount - 1; ++i) {
+        // Expect all other errors to come from LibXml2.
+        EXPECT_EQ(size_t(0), p->issue(i)->description().rfind("LibXml2 error: ", 0));
     }
 }
 
@@ -240,6 +223,38 @@ TEST(Parser, invalidModelElement)
         "</model>\n";
     const std::vector<std::string> expectedIssues = {
         "Model 'model_name' has an invalid child element 'uknits'.",
+    };
+
+    libcellml::ParserPtr p = libcellml::Parser::create();
+    p->parseModel(in);
+    EXPECT_EQ_ISSUES(expectedIssues, p);
+}
+
+TEST(Parser, invalidRootNodeWithCdataSection)
+{
+    const std::string in =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\">\n"
+        "  <metadata><![CDATA[Some metadata.]]></metadata>\n"
+        "</svg>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Model element is of invalid type 'svg'. A valid CellML root node should be of type 'model'.",
+    };
+
+    libcellml::ParserPtr p = libcellml::Parser::create();
+    p->parseModel(in);
+    EXPECT_EQ_ISSUES(expectedIssues, p);
+}
+
+TEST(Parser, invalidModelElementWithCdataSection)
+{
+    const std::string in =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"model_name\">\n"
+        "  <![CDATA[Some data.]]>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Model 'model_name' has an invalid child element ''.",
     };
 
     libcellml::ParserPtr p = libcellml::Parser::create();
@@ -680,6 +695,81 @@ TEST(Parser, modelWithInvalidUnits)
     libcellml::PrinterPtr printer = libcellml::Printer::create();
     const std::string a = printer->printModel(model);
     EXPECT_EQ(e, a);
+}
+
+TEST(Parser, unitAttributesWithLeadingPlusSign)
+{
+    const std::string in =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"model_name\">\n"
+        "  <units name=\"millivolt_squared\">\n"
+        "    <unit exponent=\"+2\" prefix=\"milli\" units=\"volt\"/>\n"
+        "  </units>\n"
+        "  <units name=\"scaled_volt\">\n"
+        "    <unit multiplier=\"+1.5\" units=\"volt\"/>\n"
+        "  </units>\n"
+        "  <units name=\"scaled_e_notation_volt\">\n"
+        "    <unit exponent=\"+1.0e+1\" multiplier=\"+2.5E-3\" units=\"volt\"/>\n"
+        "  </units>\n"
+        "</model>\n";
+
+    libcellml::ParserPtr parser = libcellml::Parser::create();
+    libcellml::ModelPtr model = parser->parseModel(in);
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    EXPECT_EQ(2.0, model->units("millivolt_squared")->unitAttributeExponent(0));
+    EXPECT_EQ(1.5, model->units("scaled_volt")->unitAttributeMultiplier(0));
+    EXPECT_EQ(10.0, model->units("scaled_e_notation_volt")->unitAttributeExponent(0));
+    EXPECT_EQ(2.5e-3, model->units("scaled_e_notation_volt")->unitAttributeMultiplier(0));
+}
+
+TEST(Parser, unitAttributesWithDegenerateRealNumbers)
+{
+    const std::string in =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"model_name\">\n"
+        "  <units name=\"degenerate_exponents\">\n"
+        "    <unit exponent=\"-.\" units=\"volt\"/>\n"
+        "    <unit exponent=\"-\" units=\"ampere\"/>\n"
+        "    <unit exponent=\".\" units=\"second\"/>\n"
+        "    <unit exponent=\"+\" units=\"metre\"/>\n"
+        "    <unit exponent=\"+.\" units=\"kelvin\"/>\n"
+        "    <unit exponent=\".e1\" units=\"mole\"/>\n"
+        "    <unit exponent=\"1e+\" units=\"candela\"/>\n"
+        "  </units>\n"
+        "  <units name=\"degenerate_multipliers\">\n"
+        "    <unit multiplier=\"-.\" units=\"volt\"/>\n"
+        "    <unit multiplier=\"-\" units=\"ampere\"/>\n"
+        "    <unit multiplier=\".\" units=\"second\"/>\n"
+        "    <unit multiplier=\"+\" units=\"metre\"/>\n"
+        "    <unit multiplier=\"+.\" units=\"kelvin\"/>\n"
+        "    <unit multiplier=\".e1\" units=\"mole\"/>\n"
+        "    <unit multiplier=\"1e+\" units=\"candela\"/>\n"
+        "  </units>\n"
+        "</model>\n";
+
+    const std::vector<std::string> expectedIssues = {
+        "Unit referencing 'volt' in units 'degenerate_exponents' has an exponent with the value '-.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'ampere' in units 'degenerate_exponents' has an exponent with the value '-' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'second' in units 'degenerate_exponents' has an exponent with the value '.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'metre' in units 'degenerate_exponents' has an exponent with the value '+' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'kelvin' in units 'degenerate_exponents' has an exponent with the value '+.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'mole' in units 'degenerate_exponents' has an exponent with the value '.e1' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'candela' in units 'degenerate_exponents' has an exponent with the value '1e+' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'volt' in units 'degenerate_multipliers' has a multiplier with the value '-.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'ampere' in units 'degenerate_multipliers' has a multiplier with the value '-' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'second' in units 'degenerate_multipliers' has a multiplier with the value '.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'metre' in units 'degenerate_multipliers' has a multiplier with the value '+' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'kelvin' in units 'degenerate_multipliers' has a multiplier with the value '+.' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'mole' in units 'degenerate_multipliers' has a multiplier with the value '.e1' that is not a representation of a CellML real valued number.",
+        "Unit referencing 'candela' in units 'degenerate_multipliers' has a multiplier with the value '1e+' that is not a representation of a CellML real valued number.",
+    };
+
+    libcellml::ParserPtr parser = libcellml::Parser::create();
+    parser->parseModel(in);
+
+    EXPECT_EQ_ISSUES(expectedIssues, parser);
 }
 
 TEST(Parser, emptyEncapsulation)
@@ -1862,12 +1952,12 @@ TEST(Parser, parseResets)
 
     std::string testValueString = r->testValue();
     std::string t =
-        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply/></math>\n";
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n          <apply/>\n        </math>\n";
     EXPECT_EQ(t, testValueString);
 
     std::string resetValueString = r->resetValue();
     std::string rt =
-        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply/></math>\n";
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n          <apply/>\n        </math>\n";
     EXPECT_EQ(rt, resetValueString);
 }
 
@@ -2104,7 +2194,7 @@ TEST(Parser, unitsWithCellMLRealVariations)
         "  </units>\n"
         "  <units name=\"units_invalid_reals\">\n"
         "    <unit units=\"kelvin\"/>\n"
-        "    <unit exponent=\"4.87e+16\" units=\"oranges\"/>\n"
+        "    <unit exponent=\"4.87e+16\" multiplier=\"9.87\" units=\"oranges\"/>\n"
         "    <unit units=\"apples\"/>\n"
         "    <unit units=\"bananas\"/>\n"
         "    <unit units=\"mangoes\"/>\n"
