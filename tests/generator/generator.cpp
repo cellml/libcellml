@@ -1336,6 +1336,30 @@ TEST(Generator, cellmlUnitScalingRate)
     EXPECT_EQ_FILE_CONTENTS("generator/cellml_unit_scaling_rate/model.py", generator->implementationCode(analyserModel, profile));
 }
 
+TEST(Generator, cellmlLeadingPlusSign)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_leading_plus_sign/model.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->errorCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_leading_plus_sign/model.h", generator->interfaceCode(analyserModel));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_leading_plus_sign/model.c", generator->implementationCode(analyserModel));
+
+    auto profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_leading_plus_sign/model.py", generator->implementationCode(analyserModel, profile));
+}
+
 TEST(Generator, dependentEqns)
 {
     auto parser = libcellml::Parser::create();
