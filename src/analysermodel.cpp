@@ -16,6 +16,8 @@ limitations under the License.
 
 #include "libcellml/analysermodel.h"
 
+#include <stdexcept>
+
 #include "analysermodel_p.h"
 #include "analyservariable_p.h"
 #include "utilities.h"
@@ -115,19 +117,28 @@ AnalyserModel::Type AnalyserModel::type() const
 
 std::string AnalyserModel::typeAsString(Type type)
 {
-    static constexpr const char *names[] = {
-        "unknown",
-        "algebraic",
-        "dae",
-        "invalid",
-        "nla",
-        "ode",
-        "overconstrained",
-        "underconstrained",
-        "unsuitably_constrained",
-    };
+    switch (type) {
+    case AnalyserModel::Type::UNKNOWN:
+        return "unknown";
+    case AnalyserModel::Type::ALGEBRAIC:
+        return "algebraic";
+    case AnalyserModel::Type::DAE:
+        return "dae";
+    case AnalyserModel::Type::INVALID:
+        return "invalid";
+    case AnalyserModel::Type::NLA:
+        return "nla";
+    case AnalyserModel::Type::ODE:
+        return "ode";
+    case AnalyserModel::Type::OVERCONSTRAINED:
+        return "overconstrained";
+    case AnalyserModel::Type::UNDERCONSTRAINED:
+        return "underconstrained";
+    case AnalyserModel::Type::UNSUITABLY_CONSTRAINED:
+        return "unsuitably_constrained";
+    }
 
-    return names[static_cast<size_t>(type)];
+    throw std::out_of_range("AnalyserModel::typeAsString: invalid type.");
 }
 
 bool AnalyserModel::hasExternalVariables() const
