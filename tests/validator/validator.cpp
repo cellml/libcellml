@@ -4431,3 +4431,33 @@ TEST(Validator, invalidMathMLElementsChildrenOrSiblings)
 
     EXPECT_EQ_ISSUES(expectedIssues, validator);
 }
+
+TEST(Validator, importedComponentUsingIllDefinedUnits)
+{
+    auto parser = libcellml::Parser::create();
+    auto validator = libcellml::Validator::create();
+    auto importer = libcellml::Importer::create();
+
+    // Control: the imported model on its own is invalid because 'broken_units'
+    // references units that do not exist.
+    auto importedModel = parser->parseModel(fileContents("importer/component_with_broken_units.cellml"));
+    EXPECT_EQ(size_t(0), parser->issueCount());
+    EXPECT_FALSE(importedModel->isDefined());
+    validator->validateModel(importedModel);
+    EXPECT_LT(size_t(0), validator->errorCount());
+
+    auto model = parser->parseModel(fileContents("importer/import_component_with_broken_units.cellml"));
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    importer->resolveImports(model, resourcePath("importer/"));
+    EXPECT_EQ(size_t(0), importer->issueCount());
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    // The imported component relies on ill-defined units, which isDefined() reports ...
+    EXPECT_FALSE(model->component("imported_component")->isDefined());
+    EXPECT_FALSE(model->isDefined());
+
+    // ... so the validator should report an issue for the importing model too.
+    validator->validateModel(model);
+    EXPECT_LT(size_t(0), validator->errorCount());
+}

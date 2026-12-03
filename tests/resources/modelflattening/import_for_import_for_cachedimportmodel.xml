@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="model_c">
+    <units name="u">
+        <unit units="second"/>
+    </units>
+    <component name="c_component">
+        <variable name="cv" units="u" interface="public"/>
+    </component>
+</model>

@@ -711,12 +711,8 @@ void updateComponentsVariablesUnitsNames(const std::string &name, const Componen
 {
     for (size_t variableIndex = 0; variableIndex < component->variableCount(); ++variableIndex) {
         auto variable = component->variable(variableIndex);
-        if (component->isImport()) {
-            auto importModel = component->importSource()->model();
-            auto importComponent = importModel->component(component->importReference());
-            variable = importComponent->variable(variable->name());
-        }
-        if (variable->units()->name() == name) {
+        auto variableUnits = variable->units();
+        if ((variableUnits != nullptr) && (variableUnits->name() == name)) {
             variable->setUnits(units);
         }
     }
@@ -739,7 +735,12 @@ StringStringMap transferUnitsRenamingIfRequired(const ModelPtr &sourceModel, con
     StringStringMap changedNames;
 
     std::string newName = units->name();
-    UnitsPtr targetUnits = modelsEquivalentUnits(targetModel, units);
+    // Compare units against the parented units in the source model, not the detached clone, to avoid false negatives.
+    UnitsPtr comparisonUnits = units;
+    if (owningModel(units) == nullptr) {
+        comparisonUnits = sourceModel->units(units->name());
+    }
+    UnitsPtr targetUnits = modelsEquivalentUnits(targetModel, comparisonUnits);
     if (targetUnits == nullptr) {
         for (size_t unitIndex = 0; unitIndex < units->unitCount(); ++unitIndex) {
             std::string reference = units->unitAttributeReference(unitIndex);
@@ -834,9 +835,6 @@ ComponentPtr flattenComponent(const ComponentEntityPtr &parent, ComponentPtr &co
         // Take a copy of the imported component which will be used to replace the import defined in this model.
         auto importedComponentCopy = importedComponent->clone();
         importedComponentCopy->setName(component->name());
-        for (size_t i = 0; i < component->componentCount(); ++i) {
-            importedComponentCopy->addComponent(component->component(i));
-        }
 
         // Get list of required units from component's variables and math cn elements.
         std::vector<UnitsPtr> requiredUnits = unitsUsed(clonedImportModel, importedComponentCopy);
@@ -931,6 +929,14 @@ ComponentPtr flattenComponent(const ComponentEntityPtr &parent, ComponentPtr &co
             }
             UnitsPtr targetUnits = flatModel->units(finalUnitsName);
             updateUnitsNameUsages(alias.first, finalUnitsName, importedComponentCopy, targetUnits);
+        }
+
+        std::vector<ComponentPtr> localChildren;
+        for (size_t i = 0; i < component->componentCount(); ++i) {
+            localChildren.push_back(component->component(i));
+        }
+        for (const auto &localChild : localChildren) {
+            importedComponentCopy->addComponent(localChild);
         }
     }
 

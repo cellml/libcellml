@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" xmlns:xlink="http://www.w3.org/1999/xlink" name="main_model">
+    <import xlink:href="import_for_cachedimportmodel.xml">
+        <component component_ref="X" name="X"/>
+    </import>
+    <units name="u">
+        <unit prefix="hecto" units="second"/>
+    </units>
+    <component name="holder">
+        <variable name="hv" units="u" interface="public"/>
+    </component>
+</model>

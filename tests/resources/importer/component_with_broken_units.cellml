@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="model_with_broken_units">
+  <units name="broken_units">
+    <unit units="units_that_do_not_exist"/>
+  </units>
+  <component name="component_using_broken_units">
+    <variable name="x" units="broken_units" interface="public"/>
+  </component>
+</model>
