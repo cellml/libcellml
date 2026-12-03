@@ -16,9 +16,10 @@ The issue can be used to discuss the topic and clarify any problems related to i
 Once progress has been made towards addressing the issue, a pull request is created that references the issue.
 
 Reviewers provide feedback on the changes by adding comments to the pull request or associated commits.
-The :buildbot:`Buildbot<>` :code:`build/test` procedure will run each time changes are pushed to the pull request's branch, and the results are displayed in the pull request view.
+The continuous integration (CI) checks run on GitHub Actions each time changes are pushed to the pull request's branch, and the results are displayed in the pull request view.
+The checks are defined in :code:`.github/workflows/`.
 
-Once all the changes and reviews are complete, one of the :term:`prime repository` owners will merge the pull request into the prime repository, onto the :code:`develop` branch.
+Once all the changes and reviews are complete, one of the :term:`prime repository` owners will merge the pull request into the prime repository, onto the :code:`main` branch.
 
 Note that a bug is just a type of issue, and that resolving the bug should have both the implementation to fix the bug and a test that triggers the bug.
 
@@ -66,7 +67,7 @@ Topic branches
 
 A topic or feature branch is a branch that is local to you (and anyone you collaborate with), it is a branch that will not be available from the :term:`prime repository`.
 All development work should be carried out on a topic branch, for example any major feature that you work on or minor bug fix.
-Before creating a local topic branch, pull the latest changes from the :term:`prime repository` :code:`develop` branch, to make sure that you're working from the most up-to-date version of the code.
+Before creating a local topic branch, pull the latest changes from the :term:`prime repository` :code:`main` branch, to make sure that you're working from the most up-to-date version of the code.
 
 .. figure:: ./images/libCellMLProcesses-GitBranching.png
    :align: center
@@ -75,13 +76,13 @@ Before creating a local topic branch, pull the latest changes from the :term:`pr
 
    How branching in a Git repository works.
 
-Following this process will make it easier to have multiple topic branches at once and keep them in-sync with the :term:`prime repository` :code:`develop` branch, which will in turn make it easier to manage multiple pull requests.
+Following this process will make it easier to have multiple topic branches at once and keep them in-sync with the :term:`prime repository` :code:`main` branch, which will in turn make it easier to manage multiple pull requests.
 
 The following Git commands show an example of how to create a topic branch for fixing a (hypothetical) bug described in `issue #123`::
 
-  git fetch prime develop
-  git checkout develop # Not required if already on develop branch
-  git merge prime/develop
+  git fetch prime main
+  git checkout main # Not required if already on main branch
+  git merge prime/main
   git checkout -b issue123
 
 
@@ -102,9 +103,12 @@ For simple or obvious bugs which have fallen through the testing gaps, simply su
 GitHub pull requests
 ====================
 Once some changes have been made and local commits committed, push your changes to your Github libCellML repository (refer to :numref:`git_branching`).
-From there, create a pull request from your topic branch to the :term:`prime repository` :code:`develop` branch.
+From there, create a pull request from your topic branch to the :term:`prime repository` :code:`main` branch.
 When creating the pull request, make sure to add in the comment :code:`Addresses issue #123` (of course, replace the number 123 with the actual number of the issue you are addressing), or something to that effect.
 This will create a link between the issue and the pull request enabling other people to see that you are working on this issue and comment on your work.
+
+The title of the pull request becomes its line in the changelog, which is generated from pull request titles at release time.
+Write the title as a short description of the change, and don't edit the files in :code:`docs/changelogs/` by hand.
 
 The following Git commands show an example of how to add all files, commit the changes, and push them to a Github repository for the first time::
 
@@ -116,7 +120,11 @@ The following Git commands show an example of how to add all files, commit the c
 The :code:`git add` and :code:`git commit` commands should be obvious, the :code:`git push` command sets the local branch :code:`issue123` to be linked with the remote branch :code:`issue123` in the origin (the default shorthand for your libCellML repository on Github) repository.
 This branch will be created in the origin repository if it does not already exist.
 
+Commit messages are short sentences ending with a full stop.
+Some start with the area they change, for example :code:`Generator: add parentheses around the NOT operand, if needed.`
+
 To create a pull request from one Github repository to another, follow the instructions for :github_help:`creating Github pull requests</articles/creating-a-pull-request/>`.
+For contributors from outside the organisation, GitHub may hold the CI runs until a repository owner approves them.
 
 Reviewing
 =========
@@ -128,12 +136,17 @@ Satisfying the feedback
 =======================
 It is important to respond to all feedback appropriately, the review process will check to make sure that all comments have been dealt with.
 Feel free to respond to comments as appropriate, e.g. through code changes, posting a direct reply, etc.
-Where you need to change code in response to a comment, be sure to include the commit code (a 7 digit hex number) in your reply, so that others can see where and how the changes were made. 
+Where you need to change code in response to a comment, be sure to include the commit code (a 7 digit hex number) in your reply, so that others can see where and how the changes were made.
+The commit code on its own is enough, as reviewers can see what changed.
+
+The repository owners may merge :code:`main` into your branch to keep it up to date.
+Pull before you push, and don't force-push a branch that is under review.
 
 Completing
 ==========
-To complete the process, it is required to have two owners of the :term:`prime repository` comment on the pull request that they are satisfied that the work on the issue is complete and also that the feedback has been addressed, in essence that they are happy to merge the submission.
-For small submissions, it is sufficient for the second owner to show satisfaction by performing the merge.
+To complete the process, two owners of the :term:`prime repository` need to approve the pull request on GitHub, to show that they are satisfied that the work on the issue is complete and also that the feedback has been addressed, in essence that they are happy to merge the submission.
+GitHub requires both approvals before the pull request can be merged.
+Pushing new commits dismisses earlier approvals, so the owners approve again after the last push.
 For larger submissions one of the owners will post a comment on the issue notifying subscribers that they intend to merge the pull request.
 If no further objections are raised, the pull request will be merged and closed.
 
