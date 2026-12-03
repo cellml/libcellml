@@ -281,8 +281,7 @@ function(append_target_property _TARGET _PROPERTY _VALUE)
 endfunction()
 
 if(LIBCELLML_COVERAGE)
-  # Note: we use atomic profile updates since some of our tests use libCellML from several threads at the same time,
-  #       which would otherwise result in some profile counter updates being lost, and therefore in some flaky coverage.
+  # Note: we use atomic profile updates for threaded tests coverage counting.
   append_target_property(cellml COMPILE_FLAGS "-fprofile-arcs -ftest-coverage -fprofile-update=atomic")
   append_target_property(cellml LINK_FLAGS "-fprofile-arcs -ftest-coverage -fprofile-update=atomic")
 
@@ -301,7 +300,6 @@ if(LIBCELLML_COVERAGE)
 endif()
 
 if(LIBCELLML_LLVM_COVERAGE)
-  # Note: we use atomic profile updates (see above).
   append_target_property(cellml COMPILE_FLAGS "-fprofile-instr-generate -fcoverage-mapping -fprofile-update=atomic")
   append_target_property(cellml LINK_FLAGS "-fprofile-instr-generate -fprofile-update=atomic")
 endif()

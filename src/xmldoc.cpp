@@ -58,9 +58,6 @@ void structuredErrorCallback(void *userData, XML_ERROR_CALLBACK_ARGUMENT_TYPE er
  * Initialise libxml2 exactly once, no matter how many threads call this function and when. Before libxml2 2.14,
  * xmlInitParser() checks whether libxml2 is already initialised without any synchronisation, which is a data race
  * when it gets called from different threads at the same time.
- *
- * Note: we rely on the initialisation of a function-local static variable being thread-safe (since C++11) rather than
- *       on std::call_once(), which may require linking against a thread library (e.g., pthreads with glibc < 2.34).
  */
 void initialiseLibxml2()
 {
@@ -133,11 +130,11 @@ std::string decompressMathMLDTD()
  * time that it validates an element against it, i.e. validating against a DTD modifies it, so we have one parsed MathML
  * DTD per thread.
  *
- * Note: this is why we never call xmlCleanupParser(). It is a process-wide operation after which no libxml2 call may be
- *       made (from any thread), i.e. it should only be called right before a process exits, while a cached DTD
- *       outlives any given call. Since libxml2 2.9.11, cleanup is performed automatically anyway. Also, the DTD is
- *       detached from its (dictionary-less) document, so it only consists of heap memory, meaning that freeing it
- *       when a thread exits does not rely on any global state that xmlCleanupParser() might have freed.
+ * Note: a thread's parsed MathML DTD is only freed when that thread exits, not when it has finished validating some
+ *       MathML. A parsed MathML DTD takes about 4 MB of memory, so an application that validates MathML from a large
+ *       pool of long-lived threads will hold about 4 MB per thread for as long as the pool exists. If this ever becomes
+ *       a problem, we could, for instance, keep a fixed number of parsed MathML DTDs and lend each of them to one
+ *       thread at a time.
  */
 class MathmlDtd
 {
