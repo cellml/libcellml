@@ -72,6 +72,8 @@ struct Generator::GeneratorImpl: public Logger::LoggerImpl
     bool isRootOperator(const AnalyserEquationAstPtr &ast) const;
     bool isPiecewiseStatement(const AnalyserEquationAstPtr &ast) const;
 
+    AnalyserEquationAstPtr unaryPlusOperand(const AnalyserEquationAstPtr &ast) const;
+
     void updateVariableInfoSizes(size_t &componentSize, size_t &nameSize,
                                  size_t &unitsSize,
                                  const AnalyserVariablePtr &analyserVariable) const;

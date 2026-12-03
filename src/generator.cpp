@@ -228,6 +228,21 @@ bool Generator::GeneratorImpl::isPiecewiseStatement(const AnalyserEquationAstPtr
            && mProfile->hasConditionalOperator();
 }
 
+AnalyserEquationAstPtr Generator::GeneratorImpl::unaryPlusOperand(const AnalyserEquationAstPtr &ast) const
+{
+    // A unary PLUS is generated as its operand alone (see generateCode()), so look through it (and any nested unary
+    // PLUS) to get the AST that will actually be generated. This is needed to determine whether parentheses should be
+    // added around some code.
+
+    auto res = ast;
+
+    while (isPlusOperator(res) && (res->rightChild() == nullptr)) {
+        res = res->leftChild();
+    }
+
+    return res;
+}
+
 void Generator::GeneratorImpl::updateVariableInfoSizes(size_t &componentSize,
                                                        size_t &nameSize,
                                                        size_t &unitsSize,
@@ -914,17 +929,19 @@ std::string Generator::GeneratorImpl::generateMethodBodyCode(const std::string &
 
 std::string generateDoubleCode(const std::string &value)
 {
-    if (value.find('.') != std::string::npos) {
-        return value;
+    auto number = value.starts_with('+') ? value.substr(1) : value;
+
+    if (number.find('.') != std::string::npos) {
+        return number;
     }
 
-    auto ePos = value.find_first_of("eE");
+    auto ePos = number.find_first_of("eE");
 
     if (ePos == std::string::npos) {
-        return value + ".0";
+        return number + ".0";
     }
 
-    return value.substr(0, ePos) + ".0" + value.substr(ePos);
+    return number.substr(0, ePos) + ".0" + number.substr(ePos);
 }
 
 std::string Generator::GeneratorImpl::generateDoubleOrVariableNameCode(const VariablePtr &variable)
@@ -1002,14 +1019,13 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
 {
     // Generate the code for the left and right branches of the given AST.
 
-    std::string res;
-    auto astLeftChild = ast->leftChild();
-    auto astRightChild = ast->rightChild();
-    auto astLeftChildCode = generateCode(astLeftChild);
-    auto astRightChildCode = generateCode(astRightChild);
+    auto astLeftChildCode = generateCode(ast->leftChild());
+    auto astRightChildCode = generateCode(ast->rightChild());
+    auto astLeftChild = unaryPlusOperand(ast->leftChild());
+    auto astRightChild = unaryPlusOperand(ast->rightChild());
 
     // Determine whether parentheses should be added around the left and/or
-    // right piece of code, and this based on the precedence of the operators
+    // right piece of code, and this is based on the precedence of the operators
     // used in CellML, which are listed below from higher to lower precedence:
     //  1. Parentheses                                           [Left to right]
     //  2. POWER (as an operator, not as a function, i.e.        [Left to right]
@@ -1046,14 +1062,11 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
         if (isNegativeNumber(astRightChild)
             || isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
+            || isPlusOperator(astRightChild)
             || isMinusOperator(astRightChild)
             || isPiecewiseStatement(astRightChild)
             || (astRightChildCode.rfind(mProfile->minusString(), 0) == 0)) {
             astRightChildCode = "(" + astRightChildCode + ")";
-        } else if (isPlusOperator(astRightChild)) {
-            if (astRightChild->rightChild() != nullptr) {
-                astRightChildCode = "(" + astRightChildCode + ")";
-            }
         }
     } else if (isTimesOperator(ast)) {
         if (isRelationalOperator(astLeftChild)
@@ -1215,19 +1228,17 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
     } else if (isPowerOperator(ast)) {
         if (isRelationalOperator(astLeftChild)
             || isLogicalOperator(astLeftChild)
+            || isPlusOperator(astLeftChild)
             || isMinusOperator(astLeftChild)
             || isTimesOperator(astLeftChild)
             || isDivideOperator(astLeftChild)
             || isPiecewiseStatement(astLeftChild)) {
             astLeftChildCode = "(" + astLeftChildCode + ")";
-        } else if (isPlusOperator(astLeftChild)) {
-            if (astLeftChild->rightChild() != nullptr) {
-                astLeftChildCode = "(" + astLeftChildCode + ")";
-            }
         }
 
         if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
+            || isPlusOperator(astRightChild)
             || isMinusOperator(astRightChild)
             || isTimesOperator(astRightChild)
             || isDivideOperator(astRightChild)
@@ -1235,29 +1246,23 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             || isRootOperator(astRightChild)
             || isPiecewiseStatement(astRightChild)) {
             astRightChildCode = "(" + astRightChildCode + ")";
-        } else if (isPlusOperator(astRightChild)) {
-            if (astRightChild->rightChild() != nullptr) {
-                astRightChildCode = "(" + astRightChildCode + ")";
-            }
         }
     } else if (isRootOperator(ast)) {
         if (isRelationalOperator(astRightChild)
             || isLogicalOperator(astRightChild)
+            || isPlusOperator(astRightChild)
             || isMinusOperator(astRightChild)
             || isTimesOperator(astRightChild)
             || isDivideOperator(astRightChild)
             || isPiecewiseStatement(astRightChild)) {
             astRightChildCode = "(" + astRightChildCode + ")";
-        } else if (isPlusOperator(astRightChild)) {
-            if (astRightChild->rightChild() != nullptr) {
-                astRightChildCode = "(" + astRightChildCode + ")";
-            }
         }
 
-        auto astLeftChildLeftChild = astLeftChild->leftChild();
+        auto astLeftChildLeftChild = unaryPlusOperand(astLeftChild->leftChild());
 
         if (isRelationalOperator(astLeftChildLeftChild)
             || isLogicalOperator(astLeftChildLeftChild)
+            || isPlusOperator(astLeftChildLeftChild)
             || isMinusOperator(astLeftChildLeftChild)
             || isTimesOperator(astLeftChildLeftChild)
             || isDivideOperator(astLeftChildLeftChild)
@@ -1265,10 +1270,6 @@ std::string Generator::GeneratorImpl::generateOperatorCode(const std::string &op
             || isRootOperator(astLeftChildLeftChild)
             || isPiecewiseStatement(astLeftChildLeftChild)) {
             astLeftChildCode = "(" + astLeftChildCode + ")";
-        } else if (isPlusOperator(astLeftChildLeftChild)) {
-            if (astLeftChildLeftChild->rightChild() != nullptr) {
-                astLeftChildCode = "(" + astLeftChildCode + ")";
-            }
         }
 
         return astRightChildCode + op + "(1.0/" + astLeftChildCode + ")";
@@ -1281,10 +1282,11 @@ std::string Generator::GeneratorImpl::generateMinusUnaryCode(const AnalyserEquat
 {
     // Generate the code for the left branch of the given AST.
 
-    auto astLeftChild = ast->leftChild();
-    auto code = generateCode(astLeftChild);
+    auto code = generateCode(ast->leftChild());
 
     // Determine whether parentheses should be added around the left code.
+
+    auto astLeftChild = unaryPlusOperand(ast->leftChild());
 
     if (isRelationalOperator(astLeftChild)
         || isLogicalOperator(astLeftChild)
@@ -1303,8 +1305,7 @@ std::string Generator::GeneratorImpl::generateNotUnaryCode(const AnalyserEquatio
 {
     // Generate the code for the left branch of the given AST.
 
-    auto astLeftChild = ast->leftChild();
-    auto code = generateCode(astLeftChild);
+    auto code = generateCode(ast->leftChild());
 
     // Determine whether parentheses should be added around the left code.
     // Note: NOT has a higher precedence than all the binary operators, except POWER (as an operator), and than
@@ -1312,11 +1313,7 @@ std::string Generator::GeneratorImpl::generateNotUnaryCode(const AnalyserEquatio
     //       MINUS or another NOT. A unary PLUS is generated as its operand alone (see generateCode()), so we look
     //       through it to determine what will actually be generated.
 
-    auto astOperand = astLeftChild;
-
-    while (isPlusOperator(astOperand) && (astOperand->rightChild() == nullptr)) {
-        astOperand = astOperand->leftChild();
-    }
+    auto astOperand = unaryPlusOperand(ast->leftChild());
 
     if (isRelationalOperator(astOperand)
         || isLogicalOperator(astOperand)
