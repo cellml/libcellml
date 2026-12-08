@@ -48,7 +48,7 @@ def objective_function_0(u, f, data):
     algebraic_variables[1] = u[1]
     algebraic_variables[2] = u[2]
 
-    f[0] = 2.0*algebraic_variables[2]+algebraic_variables[1]-2.0*algebraic_variables[0]-(-1.0)
+    f[0] = 2.0*algebraic_variables[2]+algebraic_variables[1]-2.0*algebraic_variables[0]+1.0
     f[1] = 3.0*algebraic_variables[2]-3.0*algebraic_variables[1]-algebraic_variables[0]-5.0
     f[2] = algebraic_variables[2]-2.0*algebraic_variables[1]+3.0*algebraic_variables[0]-6.0
 

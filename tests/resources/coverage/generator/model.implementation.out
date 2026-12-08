@@ -281,7 +281,7 @@ void computeComputedConstants(double voi, double *states, double *rates, double 
     computedConstants[65] = lt(constants[1], constants[0])-gt(constants[2], constants[3]);
     computedConstants[66] = lt(constants[1], constants[0])-(constants[2]+constants[3]);
     computedConstants[67] = lt(constants[1], constants[0])-constants[2];
-    computedConstants[68] = constants[1]-(-constants[0]);
+    computedConstants[68] = constants[1]+constants[0];
     computedConstants[69] = constants[1]-(-constants[0]*constants[2]);
     computedConstants[70] = -constants[1];
     computedConstants[71] = -lt(constants[1], constants[0]);
