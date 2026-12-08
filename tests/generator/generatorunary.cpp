@@ -20,6 +20,80 @@ limitations under the License.
 
 #include <libcellml>
 
+// Unary min/max tests.
+
+namespace {
+
+static void expectUnaryMinMaxExample(const std::string &example, bool needMaxFunction)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_min_max/" + example + ".cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+
+    EXPECT_FALSE(analyserModel->needMinFunction());
+    EXPECT_EQ(needMaxFunction, analyserModel->needMaxFunction());
+
+    auto generator = libcellml::Generator::create();
+    auto profile = libcellml::GeneratorProfile::create();
+
+    profile->setInterfaceFileNameString(example + ".h");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".h", generator->interfaceCode(analyserModel, profile));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".c", generator->implementationCode(analyserModel, profile));
+
+    profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_min_max/" + example + ".py", generator->implementationCode(analyserModel, profile));
+}
+
+} // namespace
+
+TEST(GeneratorUnary, unaryMinMaxExample01)
+{
+    // algebraicVariables[0] = min(voi);
+
+    expectUnaryMinMaxExample("example_01", false);
+}
+
+TEST(GeneratorUnary, unaryMinMaxExample02)
+{
+    // algebraicVariables[0] = max(voi);
+
+    expectUnaryMinMaxExample("example_02", false);
+}
+
+TEST(GeneratorUnary, unaryMinMaxExample03)
+{
+    // computedConstants[0] = 2.0*min(constants[1]+constants[0]);
+
+    expectUnaryMinMaxExample("example_03", false);
+}
+
+TEST(GeneratorUnary, unaryMinMaxExample04)
+{
+    // computedConstants[0] = 2.0*max(constants[1]+constants[0]);
+
+    expectUnaryMinMaxExample("example_04", false);
+}
+
+TEST(GeneratorUnary, unaryMinMaxExample05)
+{
+    // algebraicVariables[0] = max(min(voi), constants[0]);
+
+    expectUnaryMinMaxExample("example_05", true);
+}
+
+// Unary minus tests.
+
 TEST(GeneratorUnaryMinus, example01)
 {
     // rates[0] = -(-1.0); where -1.0 is a negative number, i.e. rates[0] = 1.0;
