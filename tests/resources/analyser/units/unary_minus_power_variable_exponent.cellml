@@ -1,0 +1,238 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model name="unary_minus_power_variable_exponent" xmlns="http://www.cellml.org/cellml/2.0#" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+    <component name="main">
+        <variable name="y1" units="second"/>
+        <variable name="y2" units="second"/>
+        <variable name="y3" units="second"/>
+        <variable name="y4" units="second"/>
+        <variable name="y5" units="second"/>
+        <variable name="y6" units="second"/>
+        <variable name="y7" units="second"/>
+        <variable name="y8" units="second"/>
+        <variable name="y9" units="second"/>
+        <variable name="y10" units="dimensionless"/>
+        <variable name="y11" units="metre"/>
+        <variable name="a" units="metre"/>
+        <variable name="b" units="metre"/>
+        <variable name="h" units="dimensionless"/>
+        <variable name="k" units="second"/>
+        <variable name="kd" units="dimensionless"/>
+        <!--
+            y1 = -(k*(a/b)^h)
+            y2 = -((a/b)^h*k)
+            y3 = -(k/(a/b)^h)
+            y4 = -(kd*a^h)
+            y5 = -(kd*(a/b)^h)
+            y6 = k*(a/b)^h
+            y7 = (-k)*(a/b)^h
+            y8 = 0-(k*(a/b)^h)
+            y9 = -(k*(a/b)^2)
+            y10 = -((a/b)^h)
+            y11 = -(a^h)
+        -->
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+                <eq/>
+                <ci>y1</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <times/>
+                        <ci>k</ci>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <ci>h</ci>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y2</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <times/>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <ci>h</ci>
+                        </apply>
+                        <ci>k</ci>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y3</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <divide/>
+                        <ci>k</ci>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <ci>h</ci>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y4</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <times/>
+                        <ci>kd</ci>
+                        <apply>
+                            <power/>
+                            <ci>a</ci>
+                            <ci>h</ci>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y5</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <times/>
+                        <ci>kd</ci>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <ci>h</ci>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y6</ci>
+                <apply>
+                    <times/>
+                    <ci>k</ci>
+                    <apply>
+                        <power/>
+                        <apply>
+                            <divide/>
+                            <ci>a</ci>
+                            <ci>b</ci>
+                        </apply>
+                        <ci>h</ci>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y7</ci>
+                <apply>
+                    <times/>
+                    <apply>
+                        <minus/>
+                        <ci>k</ci>
+                    </apply>
+                    <apply>
+                        <power/>
+                        <apply>
+                            <divide/>
+                            <ci>a</ci>
+                            <ci>b</ci>
+                        </apply>
+                        <ci>h</ci>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y8</ci>
+                <apply>
+                    <minus/>
+                    <cn cellml:units="second">0</cn>
+                    <apply>
+                        <times/>
+                        <ci>k</ci>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <ci>h</ci>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y9</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <times/>
+                        <ci>k</ci>
+                        <apply>
+                            <power/>
+                            <apply>
+                                <divide/>
+                                <ci>a</ci>
+                                <ci>b</ci>
+                            </apply>
+                            <cn cellml:units="dimensionless">2</cn>
+                        </apply>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y10</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <power/>
+                        <apply>
+                            <divide/>
+                            <ci>a</ci>
+                            <ci>b</ci>
+                        </apply>
+                        <ci>h</ci>
+                    </apply>
+                </apply>
+            </apply>
+            <apply>
+                <eq/>
+                <ci>y11</ci>
+                <apply>
+                    <minus/>
+                    <apply>
+                        <power/>
+                        <ci>a</ci>
+                        <ci>h</ci>
+                    </apply>
+                </apply>
+            </apply>
+        </math>
+    </component>
+</model>
