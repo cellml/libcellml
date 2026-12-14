@@ -723,9 +723,13 @@ ComponentNameMap createComponentNamesMap(const ComponentPtr &component)
     return nameMap;
 }
 
-std::vector<UnitsPtr> referencedUnits(const UnitsPtr &units)
+std::vector<UnitsPtr> referencedUnits(const UnitsPtr &units, std::vector<UnitsPtr> &visiting)
 {
     std::vector<UnitsPtr> requiredUnits;
+    if (std::find(visiting.begin(), visiting.end(), units) != visiting.end()) {
+        return requiredUnits;
+    }
+    visiting.push_back(units);
 
     auto model = owningModel(units);
     if (model == nullptr) {
@@ -739,13 +743,20 @@ std::vector<UnitsPtr> referencedUnits(const UnitsPtr &units)
             if (refUnits == nullptr) {
                 continue;
             }
-            auto requiredUnitsUnits = referencedUnits(refUnits);
+            auto requiredUnitsUnits = referencedUnits(refUnits, visiting);
             requiredUnits.insert(requiredUnits.end(), requiredUnitsUnits.begin(), requiredUnitsUnits.end());
             requiredUnits.push_back(refUnits);
         }
     }
+    visiting.pop_back();
 
     return requiredUnits;
+}
+
+std::vector<UnitsPtr> referencedUnits(const UnitsPtr &units)
+{
+    std::vector<UnitsPtr> visiting;
+    return referencedUnits(units, visiting);
 }
 
 std::vector<UnitsPtr> unitsUsed(const ModelPtr &model, const ComponentConstPtr &component)
