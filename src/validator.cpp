@@ -1039,6 +1039,23 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
     }
 
     handleErrorsFromImports(initialIssueCount, isOriginatingModel, "Component", componentName, history, component, nullptr);
+
+    if (!isImported && !isOriginatingModel) {
+        // Validate the units used by variables of this imported component here.
+
+        auto model = owningModel(component);
+        NameList unitsNamesValidated;
+        for (size_t i = 0; i < component->variableCount(); ++i) {
+            auto units = component->variable(i)->units();
+            auto unitsName = (units != nullptr) ? units->name() : "";
+            // Missing or invalid units names are already reported by validateVariable().
+            if (isCellmlIdentifier(unitsName) && !isStandardUnitName(unitsName) && model->hasUnits(unitsName)
+                && (std::find(unitsNamesValidated.begin(), unitsNamesValidated.end(), unitsName) == unitsNamesValidated.end())) {
+                unitsNamesValidated.push_back(unitsName);
+                validateUnits(model->units(unitsName), history, modelsVisited, history.back()->mDestinationUrl);
+            }
+        }
+    }
 }
 
 std::set<std::string> namesInCycle(NameList allNames)
