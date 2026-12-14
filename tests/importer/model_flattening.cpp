@@ -2076,3 +2076,126 @@ TEST(ModelFlattening, flatteningDoesNotChangeCachedImportModelsWhenUnitsAreRenam
     // ... but the cached model is untouched.
     EXPECT_EQ(eGrandchild, printer->printModel(grandchildModel));
 }
+
+TEST(ModelFlattening, importedComponentUsingUnitsWithReferenceCycle)
+{
+    // Units 'A' and 'B' in the imported model refer to each other.
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"A\">\n"
+        "    <unit units=\"B\"/>\n"
+        "  </units>\n"
+        "  <units name=\"B\">\n"
+        "    <unit units=\"A\"/>\n"
+        "  </units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"v\" units=\"A\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\">\n"
+        "    <component name=\"c\" component_ref=\"c\"/>\n"
+        "  </import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "The model is not fully defined.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    auto flatModel = importer->flattenModel(model);
+    EXPECT_EQ(nullptr, flatModel);
+    EXPECT_EQ_ISSUES(expectedIssues, importer);
+}
+
+TEST(ModelFlattening, importedComponentUsingSelfReferencingUnits)
+{
+    // Units 'A' in the imported model refers to itself.
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"A\">\n"
+        "    <unit units=\"A\"/>\n"
+        "  </units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"v\" units=\"A\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\">\n"
+        "    <component name=\"c\" component_ref=\"c\"/>\n"
+        "  </import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "The model is not fully defined.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    auto flatModel = importer->flattenModel(model);
+    EXPECT_EQ(nullptr, flatModel);
+    EXPECT_EQ_ISSUES(expectedIssues, importer);
+}
+
+TEST(ModelFlattening, importingModelWithUnitsReferenceCycle)
+{
+    // Units 'X' and 'Y' in the importing model refer to each other; the imported component is fine.
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"v\" units=\"second\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\">\n"
+        "    <component name=\"c\" component_ref=\"c\"/>\n"
+        "  </import>\n"
+        "  <units name=\"X\">\n"
+        "    <unit units=\"Y\"/>\n"
+        "  </units>\n"
+        "  <units name=\"Y\">\n"
+        "    <unit units=\"X\"/>\n"
+        "  </units>\n"
+        "  <component name=\"m\">\n"
+        "    <variable name=\"w\" units=\"X\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "The model is not fully defined.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+
+    auto model = parser->parseModel(modelString);
+    EXPECT_TRUE(model->hasUnresolvedImports());
+
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+    EXPECT_FALSE(model->isDefined());
+
+    auto flatModel = importer->flattenModel(model);
+    EXPECT_EQ(nullptr, flatModel);
+    EXPECT_EQ_ISSUES(expectedIssues, importer);
+}
