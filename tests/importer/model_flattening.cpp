@@ -2079,7 +2079,6 @@ TEST(ModelFlattening, flatteningDoesNotChangeCachedImportModelsWhenUnitsAreRenam
 
 TEST(ModelFlattening, importedComponentUsingUnitsWithReferenceCycle)
 {
-    // Units 'A' and 'B' in the imported model refer to each other.
     const std::string importedModelString =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
@@ -2119,7 +2118,6 @@ TEST(ModelFlattening, importedComponentUsingUnitsWithReferenceCycle)
 
 TEST(ModelFlattening, importedComponentUsingSelfReferencingUnits)
 {
-    // Units 'A' in the imported model refers to itself.
     const std::string importedModelString =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
@@ -2156,7 +2154,6 @@ TEST(ModelFlattening, importedComponentUsingSelfReferencingUnits)
 
 TEST(ModelFlattening, importingModelWithUnitsReferenceCycle)
 {
-    // Units 'X' and 'Y' in the importing model refer to each other; the imported component is fine.
     const std::string importedModelString =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
@@ -2198,4 +2195,106 @@ TEST(ModelFlattening, importingModelWithUnitsReferenceCycle)
     auto flatModel = importer->flattenModel(model);
     EXPECT_EQ(nullptr, flatModel);
     EXPECT_EQ_ISSUES(expectedIssues, importer);
+}
+
+TEST(ModelFlattening, importedUnitsReferencingUnitsEquivalentToDifferentlyNamedUnits)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"B\"><unit units=\"metre\"/></units>\n"
+        "  <units name=\"A\"><unit units=\"B\"/><unit units=\"second\"/></units>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <units name=\"len\"><unit units=\"metre\"/></units>\n"
+        "  <import xlink:href=\"imported.cellml\"><units name=\"Aimp\" units_ref=\"A\"/></import>\n"
+        "  <component name=\"m\"><variable name=\"w\" units=\"len\"/><variable name=\"x\" units=\"Aimp\"/></component>\n"
+        "</model>\n";
+    const std::string e =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"main\">\n"
+        "  <units name=\"len\">\n"
+        "    <unit units=\"metre\"/>\n"
+        "  </units>\n"
+        "  <units name=\"Aimp\">\n"
+        "    <unit units=\"len\"/>\n"
+        "    <unit units=\"second\"/>\n"
+        "  </units>\n"
+        "  <component name=\"m\">\n"
+        "    <variable name=\"w\" units=\"len\"/>\n"
+        "    <variable name=\"x\" units=\"Aimp\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto printer = libcellml::Printer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    auto flatModel = importer->flattenModel(model);
+    ASSERT_NE(nullptr, flatModel);
+    EXPECT_EQ(e, printer->printModel(flatModel));
+
+    validator->validateModel(flatModel);
+    EXPECT_EQ(size_t(0), validator->issueCount());
+}
+
+TEST(ModelFlattening, nestedImportedUnitsReferencingUnitsEquivalentToDifferentlyNamedUnits)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"C\"><unit units=\"metre\"/></units>\n"
+        "  <units name=\"B\"><unit units=\"C\" exponent=\"2\"/></units>\n"
+        "  <units name=\"A\"><unit units=\"B\"/><unit units=\"second\"/></units>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <units name=\"len\"><unit units=\"metre\"/></units>\n"
+        "  <import xlink:href=\"imported.cellml\"><units name=\"Aimp\" units_ref=\"A\"/></import>\n"
+        "  <component name=\"m\"><variable name=\"w\" units=\"len\"/><variable name=\"x\" units=\"Aimp\"/></component>\n"
+        "</model>\n";
+    const std::string e =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"main\">\n"
+        "  <units name=\"len\">\n"
+        "    <unit units=\"metre\"/>\n"
+        "  </units>\n"
+        "  <units name=\"Aimp\">\n"
+        "    <unit units=\"B\"/>\n"
+        "    <unit units=\"second\"/>\n"
+        "  </units>\n"
+        "  <units name=\"B\">\n"
+        "    <unit exponent=\"2\" units=\"len\"/>\n"
+        "  </units>\n"
+        "  <component name=\"m\">\n"
+        "    <variable name=\"w\" units=\"len\"/>\n"
+        "    <variable name=\"x\" units=\"Aimp\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto printer = libcellml::Printer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    auto flatModel = importer->flattenModel(model);
+    ASSERT_NE(nullptr, flatModel);
+    EXPECT_EQ(e, printer->printModel(flatModel));
+
+    validator->validateModel(flatModel);
+    EXPECT_EQ(size_t(0), validator->issueCount());
 }

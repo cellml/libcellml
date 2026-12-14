@@ -729,7 +729,7 @@ public:
 bool checkForLocalCycles(const History &history, const HistoryEpochPtr &h)
 {
     return std::find_if(history.begin(), history.end(),
-                        [=](const HistoryEpochPtr &i) -> bool { return (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
+                        [=](const HistoryEpochPtr &i) -> bool { return (i->mType == h->mType) && (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
            != history.end();
 }
 
@@ -1052,7 +1052,8 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
             if (isCellmlIdentifier(unitsName) && !isStandardUnitName(unitsName) && model->hasUnits(unitsName)
                 && (std::find(unitsNamesValidated.begin(), unitsNamesValidated.end(), unitsName) == unitsNamesValidated.end())) {
                 unitsNamesValidated.push_back(unitsName);
-                validateUnits(model->units(unitsName), history, modelsVisited, history.back()->mDestinationUrl);
+                auto unitsHistory = history;
+                validateUnits(model->units(unitsName), unitsHistory, modelsVisited, history.back()->mDestinationUrl);
             }
         }
     }

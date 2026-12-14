@@ -4599,3 +4599,71 @@ TEST(Validator, importedComponentVariablesUnitsCheckedOnce)
     validator->validateModel(model);
     EXPECT_EQ_ISSUES(expectedIssues, validator);
 }
+
+TEST(Validator, importedComponentNamedAsUnitsInImportedModelIsNotAUnitsCycle)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"U\"><unit units=\"second\"/></units>\n"
+        "  <units name=\"A\"><unit units=\"U\"/></units>\n"
+        "  <component name=\"c\"><variable name=\"v\" units=\"A\" interface=\"public\"/></component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\"><component name=\"U\" component_ref=\"c\"/></import>\n"
+        "</model>\n";
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
+    EXPECT_EQ(size_t(0), validator->issueCount());
+}
+
+TEST(Validator, importedComponentUnitsIssueAttributedToComponentAfterImportedUnits)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"imported\">\n"
+        "  <import xlink:href=\"units.cellml\"><units name=\"X\" units_ref=\"good\"/></import>\n"
+        "  <units name=\"B\"><unit units=\"nope\"/></units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"v1\" units=\"X\" interface=\"public\"/>\n"
+        "    <variable name=\"v2\" units=\"B\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string unitsModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"units\"><units name=\"good\"><unit units=\"second\"/></units></model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\"><component name=\"ic\" component_ref=\"c\"/></import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'ic' is not valid because:\n"
+        "  -> Component 'ic' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Units reference 'nope' in units 'B' is not a valid reference to a local units or a standard unit type.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->addModel(parser->parseModel(unitsModelString), "units.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
