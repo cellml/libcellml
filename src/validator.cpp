@@ -1052,7 +1052,8 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
             if (isCellmlIdentifier(unitsName) && !isStandardUnitName(unitsName) && model->hasUnits(unitsName)
                 && (std::find(unitsNamesValidated.begin(), unitsNamesValidated.end(), unitsName) == unitsNamesValidated.end())) {
                 unitsNamesValidated.push_back(unitsName);
-                validateUnits(model->units(unitsName), history, modelsVisited, history.back()->mDestinationUrl);
+                auto unitsHistory = history;
+                validateUnits(model->units(unitsName), unitsHistory, modelsVisited, history.back()->mDestinationUrl);
             }
         }
     }
