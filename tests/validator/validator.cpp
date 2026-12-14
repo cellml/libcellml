@@ -4461,8 +4461,14 @@ TEST(Validator, importedComponentUsingIllDefinedUnits)
     EXPECT_FALSE(model->isDefined());
 
     // ... so the validator should report an issue for the importing model too.
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'component_using_broken_units' from 'component_with_broken_units.cellml' has an error:\n"
+        "   - Units reference 'units_that_do_not_exist' in units 'broken_units' is not a valid reference to a local units or a standard unit type.",
+    };
+
     validator->validateModel(model);
-    EXPECT_LT(size_t(0), validator->errorCount());
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
 }
 
 TEST(Validator, invalidMinMaxRemSiblings)
