@@ -4555,3 +4555,47 @@ TEST(Validator, validateMathmlConcurrently)
         }
     }
 }
+
+TEST(Validator, importedComponentVariablesUnitsCheckedOnce)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"broken_units\">\n"
+        "    <unit units=\"units_that_do_not_exist\"/>\n"
+        "  </units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"a\" interface=\"public\"/>\n"
+        "    <variable name=\"b\" units=\"second\" interface=\"public\"/>\n"
+        "    <variable name=\"c\" units=\"broken_units\" interface=\"public\"/>\n"
+        "    <variable name=\"d\" units=\"broken_units\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\">\n"
+        "    <component name=\"imported_component\" component_ref=\"c\"/>\n"
+        "  </import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Variable 'a' in component 'c' does not have any units specified.",
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Units reference 'units_that_do_not_exist' in units 'broken_units' is not a valid reference to a local units or a standard unit type.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
