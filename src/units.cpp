@@ -194,7 +194,14 @@ bool Units::UnitsImpl::performTestWithHistory(History &history, const UnitsConst
     if (std::find(visiting.begin(), visiting.end(), mUnits) != visiting.end()) {
         return type == TestType::RESOLVED;
     }
-    struct Guard { std::vector<const Units *> &v; ~Guard() { v.pop_back(); } };
+    struct Guard
+    {
+        std::vector<const Units *> &v;
+        ~Guard()
+        {
+            v.pop_back();
+        }
+    };
     visiting.push_back(mUnits);
     Guard guard {visiting};
 
