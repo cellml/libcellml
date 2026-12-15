@@ -2474,3 +2474,36 @@ TEST(AnalyserUnits, powerValues)
 
     EXPECT_EQ_ISSUES(expectedIssues, analyser);
 }
+
+TEST(AnalyserUnits, unaryMinusOfPowerWithVariableExponent)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("analyser/units/unary_minus_power_variable_exponent.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    const std::vector<std::string> expectedIssues = {
+        "The type of variable 'h' in component 'main' is unknown.",
+        "The type of variable 'b' in component 'main' is unknown.",
+        "The type of variable 'a' in component 'main' is unknown.",
+        "The type of variable 'k' in component 'main' is unknown.",
+        "The type of variable 'y1' in component 'main' is unknown.",
+        "The type of variable 'y2' in component 'main' is unknown.",
+        "The type of variable 'y3' in component 'main' is unknown.",
+        "The type of variable 'kd' in component 'main' is unknown.",
+        "The type of variable 'y4' in component 'main' is unknown.",
+        "The type of variable 'y5' in component 'main' is unknown.",
+        "The type of variable 'y6' in component 'main' is unknown.",
+        "The type of variable 'y7' in component 'main' is unknown.",
+        "The type of variable 'y8' in component 'main' is unknown.",
+        "The type of variable 'y9' in component 'main' is unknown.",
+        "The type of variable 'y10' in component 'main' is unknown.",
+        "The type of variable 'y11' in component 'main' is unknown.",
+    };
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ_ISSUES(expectedIssues, analyser);
+}

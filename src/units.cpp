@@ -190,6 +190,21 @@ bool Units::UnitsImpl::performTestWithHistory(History &history, const UnitsConst
         return importedUnits->pFunc()->performTestWithHistory(history, importedUnits, type);
     }
 
+    static thread_local std::vector<const Units *> visiting;
+    if (std::find(visiting.begin(), visiting.end(), mUnits) != visiting.end()) {
+        return type == TestType::RESOLVED;
+    }
+    struct Guard
+    {
+        std::vector<const Units *> &v;
+        ~Guard()
+        {
+            v.pop_back();
+        }
+    };
+    visiting.push_back(mUnits);
+    Guard guard {visiting};
+
     model = std::dynamic_pointer_cast<libcellml::Model>(mUnits->parent());
     for (size_t unitIndex = 0; unitIndex < mUnits->unitCount(); ++unitIndex) {
         std::string reference = mUnits->unitAttributeReference(unitIndex);
