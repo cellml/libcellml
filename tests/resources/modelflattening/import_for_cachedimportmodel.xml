@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" xmlns:xlink="http://www.w3.org/1999/xlink" name="model_b">
+    <import xlink:href="import_for_import_for_cachedimportmodel.xml">
+        <component component_ref="c_component" name="child"/>
+    </import>
+    <units name="u">
+        <unit units="second"/>
+    </units>
+    <component name="X">
+        <variable name="xv" units="u" interface="public_and_private"/>
+    </component>
+    <connection component_1="X" component_2="child">
+        <map_variables variable_1="xv" variable_2="cv"/>
+    </connection>
+    <encapsulation>
+        <component_ref component="X">
+            <component_ref component="child"/>
+        </component_ref>
+    </encapsulation>
+</model>

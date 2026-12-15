@@ -1958,7 +1958,7 @@ void Analyser::AnalyserImpl::analyseEquationUnits(const AnalyserEquationAstPtr &
                                            + expressionUnits(rightChild, unitsMaps, userUnitsMaps, unitsMultipliers) + ".";
                     }
                 }
-            } else if (rightChild->type() == AnalyserEquationAst::Type::POWER) {
+            } else if ((rightChild != nullptr) && (rightChild->type() == AnalyserEquationAst::Type::POWER)) {
                 issueDescription = "The units in " + expression(ast) + " may not be equivalent. "
                                    + expressionUnits(leftChild, unitsMaps, userUnitsMaps, unitsMultipliers) + " while "
                                    + expression(rightChild->mPimpl->mOwnedRightChild, false) + " may result in " + expression(rightChild, false) + " having different units.";
