@@ -20,7 +20,6 @@ limitations under the License.
 #include "libcellml/model.h"
 
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -89,6 +88,16 @@ static const std::map<Units::StandardUnit, const std::string> standardUnitToStri
     {Units::StandardUnit::VOLT, "volt"},
     {Units::StandardUnit::WATT, "watt"},
     {Units::StandardUnit::WEBER, "weber"}};
+
+std::string Units::prefixAsString(Units::Prefix prefix)
+{
+    return prefixToString.at(prefix);
+}
+
+std::string Units::standardUnitAsString(Units::StandardUnit standardUnit)
+{
+    return standardUnitToString.at(standardUnit);
+}
 
 std::vector<UnitDefinition>::const_iterator Units::UnitsImpl::findUnit(const std::string &reference) const
 {
@@ -181,6 +190,21 @@ bool Units::UnitsImpl::performTestWithHistory(History &history, const UnitsConst
         return importedUnits->pFunc()->performTestWithHistory(history, importedUnits, type);
     }
 
+    static thread_local std::vector<const Units *> visiting;
+    if (std::find(visiting.begin(), visiting.end(), mUnits) != visiting.end()) {
+        return type == TestType::RESOLVED;
+    }
+    struct Guard
+    {
+        std::vector<const Units *> &v;
+        ~Guard()
+        {
+            v.pop_back();
+        }
+    };
+    visiting.push_back(mUnits);
+    Guard guard {visiting};
+
     model = std::dynamic_pointer_cast<libcellml::Model>(mUnits->parent());
     for (size_t unitIndex = 0; unitIndex < mUnits->unitCount(); ++unitIndex) {
         std::string reference = mUnits->unitAttributeReference(unitIndex);
@@ -231,6 +255,8 @@ bool updateUnitMultiplier(const UnitsPtr &units, int direction, double &multipli
         } else {
             return false;
         }
+    } else if (isStandardUnit(units)) {
+        multiplier += standardMultiplierList.at(units->name()) * direction;
     } else if (units->unitCount() > 0) {
         std::string ref;
         std::string pre;

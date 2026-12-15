@@ -71,13 +71,15 @@ else ()
   find_program(INSTALL_NAME_TOOL_EXE NAMES ${PREFERRED_INSTALL_NAME_TOOL_NAMES} install_name_tool)
 
   if(Python_Interpreter_FOUND)
-    if(NOT DEFINED TEST_COVERAGE_RESULT)
-      set(TEST_COVERAGE_RESULT -1 CACHE INTERNAL "Result of testing for Python coverage.")
+    if(NOT DEFINED TEST_COVERAGE_RESULT OR NOT TEST_COVERAGE_RESULT STREQUAL "0")
+      set(TEST_COVERAGE_RESULT "-1" CACHE INTERNAL "Result of testing for Python coverage.")
       message(STATUS "Performing Test HAVE_COVERAGE")
       get_filename_component(PYTHON_DIR ${Python_EXECUTABLE} DIRECTORY)
       execute_process(COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/python_package_check.py exclude-until-coverage-plugin
         RESULT_VARIABLE TEST_COVERAGE_RESULT OUTPUT_QUIET ERROR_QUIET)
-      if(TEST_COVERAGE_RESULT EQUAL 0)
+      # Update TEST_COVERAGE_RESULT with test outcome.
+      set(TEST_COVERAGE_RESULT ${TEST_COVERAGE_RESULT} CACHE INTERNAL "Result of testing for Python coverage.")
+      if(TEST_COVERAGE_RESULT STREQUAL "0")
         set(HAVE_COVERAGE TRUE)
         message(STATUS "Performing Test HAVE_COVERAGE - Success")
       else()
@@ -93,11 +95,11 @@ else ()
 
   set(_ORIGINAL_CMAKE_REQUIRED_FLAGS ${CMAKE_REQUIRED_FLAGS})
 
-  set(CMAKE_REQUIRED_FLAGS -fprofile-instr-generate)
-  check_cxx_compiler_flag("-fprofile-instr-generate -fcoverage-mapping" LLVM_COVERAGE_COMPILER_FLAGS_OK)
+  set(CMAKE_REQUIRED_FLAGS "-fprofile-instr-generate -fprofile-update=atomic")
+  check_cxx_compiler_flag("-fprofile-instr-generate -fcoverage-mapping -fprofile-update=atomic" LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
 
-  set(CMAKE_REQUIRED_FLAGS "-fprofile-arcs -ftest-coverage")
-  check_cxx_compiler_flag("-fprofile-arcs -ftest-coverage" GCC_COVERAGE_COMPILER_FLAGS_OK)
+  set(CMAKE_REQUIRED_FLAGS "-fprofile-arcs -ftest-coverage -fprofile-update=atomic")
+  check_cxx_compiler_flag("-fprofile-arcs -ftest-coverage -fprofile-update=atomic" GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
 
   set(CMAKE_REQUIRED_FLAGS ${_ORIGINAL_CMAKE_REQUIRED_FLAGS})
 
@@ -112,12 +114,12 @@ else ()
     CLANG_TIDY_EXE
     CLANG_FORMAT_EXE
     FIND_EXE
-    GCC_COVERAGE_COMPILER_FLAGS_OK
+    GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK
     GCOV_EXE
     GIT_EXE
     INSTALL_NAME_TOOL_EXE
+    LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK
     LLVM_COV_EXE
-    LLVM_COVERAGE_COMPILER_FLAGS_OK
     LLVM_PROFDATA_EXE
     SWIG_EXECUTABLE
     VALGRIND_EXE
@@ -160,7 +162,7 @@ if(CLANG_TIDY_EXE)
   set(CLANG_TIDY_AVAILABLE TRUE CACHE INTERNAL "Executable required to perform static analysis is available.")
 endif()
 
-if(FIND_EXE AND GCOV_EXE AND Python_Interpreter_FOUND AND GCC_COVERAGE_COMPILER_FLAGS_OK)
+if(FIND_EXE AND GCOV_EXE AND Python_Interpreter_FOUND AND GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
   set(COVERAGE_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executables required to run the coverage testing are available.")
 endif()
 
@@ -176,7 +178,7 @@ if(VALGRIND_EXE AND Python_Interpreter_FOUND)
   set(VALGRIND_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executable required to run valgrind testing is available.")
 endif()
 
-if(LLVM_PROFDATA_EXE AND LLVM_COV_EXE AND FIND_EXE AND LLVM_COVERAGE_COMPILER_FLAGS_OK)
+if(LLVM_PROFDATA_EXE AND LLVM_COV_EXE AND FIND_EXE AND LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
   set(LLVM_COVERAGE_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executables required to run the llvm coverage testing are available.")
 endif()
 

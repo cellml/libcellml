@@ -18,6 +18,9 @@ limitations under the License.
 
 #include <libcellml>
 
+#include <atomic>
+#include <thread>
+
 #include "test_utils.h"
 
 /*
@@ -288,6 +291,72 @@ TEST(Validator, invalidVariableInitialValuesAndInterfaces)
     v1->setUnits("ampere");
     v1->setInterfaceType("orange");
     v1->setInitialValue("trump");
+
+    validator->validateModel(model);
+
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
+
+TEST(Validator, variableInitialValuesWithLeadingPlusSign)
+{
+    libcellml::ValidatorPtr validator = libcellml::Validator::create();
+    libcellml::ModelPtr model = libcellml::Model::create();
+    libcellml::ComponentPtr c1 = libcellml::Component::create();
+    libcellml::VariablePtr v1 = libcellml::Variable::create();
+    libcellml::VariablePtr v2 = libcellml::Variable::create();
+    libcellml::VariablePtr v3 = libcellml::Variable::create();
+    model->addComponent(c1);
+    c1->addVariable(v1);
+    c1->addVariable(v2);
+    c1->addVariable(v3);
+
+    model->setName("model");
+    c1->setName("component");
+    v1->setName("v1");
+    v1->setUnits("dimensionless");
+    v1->setInitialValue("+2");
+    v2->setName("v2");
+    v2->setUnits("dimensionless");
+    v2->setInitialValue("+1.5");
+    v3->setName("v3");
+    v3->setUnits("dimensionless");
+    v3->setInitialValue("+1.5e+3");
+
+    validator->validateModel(model);
+
+    EXPECT_EQ(size_t(0), validator->issueCount());
+}
+
+TEST(Validator, variableInitialValuesWithDegenerateRealNumbers)
+{
+    const std::vector<std::string> expectedIssues = {
+        "Variable 'v1' in component 'component' has an invalid initial value '-.'. Initial values must be a real number string or a variable reference.",
+        "Variable 'v2' in component 'component' has an invalid initial value '-'. Initial values must be a real number string or a variable reference.",
+        "Variable 'v3' in component 'component' has an invalid initial value '.'. Initial values must be a real number string or a variable reference.",
+    };
+
+    libcellml::ValidatorPtr validator = libcellml::Validator::create();
+    libcellml::ModelPtr model = libcellml::Model::create();
+    libcellml::ComponentPtr c1 = libcellml::Component::create();
+    libcellml::VariablePtr v1 = libcellml::Variable::create();
+    libcellml::VariablePtr v2 = libcellml::Variable::create();
+    libcellml::VariablePtr v3 = libcellml::Variable::create();
+    model->addComponent(c1);
+    c1->addVariable(v1);
+    c1->addVariable(v2);
+    c1->addVariable(v3);
+
+    model->setName("model");
+    c1->setName("component");
+    v1->setName("v1");
+    v1->setUnits("dimensionless");
+    v1->setInitialValue("-.");
+    v2->setName("v2");
+    v2->setUnits("dimensionless");
+    v2->setInitialValue("-");
+    v3->setName("v3");
+    v3->setUnits("dimensionless");
+    v3->setInitialValue(".");
 
     validator->validateModel(model);
 
@@ -957,6 +1026,365 @@ TEST(Validator, invalidMathMLCiAndCnElementsWithCellMLUnits)
     c->addVariable(v3);
     c->setMath(math);
     m->addComponent(c);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+libcellml::ModelPtr createModelWithMath(const std::string &math)
+{
+    libcellml::ModelPtr m = libcellml::Model::create();
+    libcellml::ComponentPtr c = libcellml::Component::create();
+    libcellml::VariablePtr v1 = libcellml::Variable::create();
+    libcellml::VariablePtr v2 = libcellml::Variable::create();
+    libcellml::VariablePtr v3 = libcellml::Variable::create();
+
+    m->setName("modelName");
+    c->setName("componentName");
+    v1->setName("A");
+    v2->setName("B");
+    v3->setName("t");
+    v1->setUnits("dimensionless");
+    v2->setUnits("dimensionless");
+    v3->setUnits("dimensionless");
+
+    c->addVariable(v1);
+    c->addVariable(v2);
+    c->addVariable(v3);
+    c->setMath(math);
+    m->addComponent(c);
+
+    return m;
+}
+
+TEST(Validator, mathCnElementsWithLeadingPlusSign)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <cn cellml:units=\"dimensionless\">+2</cn>\n"
+        "      <cn cellml:units=\"dimensionless\">+1.5</cn>\n"
+        "      <cn cellml:units=\"dimensionless\" type=\"e-notation\">+1.5<sep/>+3</cn>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ(size_t(0), v->issueCount());
+}
+
+TEST(Validator, mathCnElementsWithDegenerateRealNumbers)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <cn cellml:units=\"dimensionless\">-.</cn>\n"
+        "      <cn cellml:units=\"dimensionless\">-</cn>\n"
+        "      <cn cellml:units=\"dimensionless\">.</cn>\n"
+        "      <cn cellml:units=\"dimensionless\" type=\"e-notation\">-.<sep/>3</cn>\n"
+        "      <cn cellml:units=\"dimensionless\" type=\"e-notation\">-<sep/>3</cn>\n"
+        "      <cn cellml:units=\"dimensionless\" type=\"e-notation\">.<sep/>3</cn>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'e-notation' type with no valid text node (representing a basic number), no 'sep' element, and/or no valid text node (representing an integer) as children.",
+        "Math has a 'cn' element of 'e-notation' type with no valid text node (representing a basic number), no 'sep' element, and/or no valid text node (representing an integer) as children.",
+        "Math has a 'cn' element of 'e-notation' type with no valid text node (representing a basic number), no 'sep' element, and/or no valid text node (representing an integer) as children.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathEmptyCnElements)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <cn cellml:units=\"dimensionless\"></cn>\n"
+        "      <cn cellml:units=\"dimensionless\"/>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathDegreeElementsWithLeadingPlusSign)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <root/>\n"
+        "      <degree>\n"
+        "        <cn cellml:units=\"dimensionless\">+3</cn>\n"
+        "      </degree>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">+2</cn>\n"
+        "        </degree>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ(size_t(0), v->issueCount());
+}
+
+TEST(Validator, mathDegreeElementsWithDegenerateRealNumbers)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <apply>\n"
+        "        <root/>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">-.</cn>\n"
+        "        </degree>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "      <apply>\n"
+        "        <root/>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">-</cn>\n"
+        "        </degree>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">.</cn>\n"
+        "        </degree>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathDegreeElementsWithEmptyCnElements)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <root/>\n"
+        "      <degree>\n"
+        "        <cn cellml:units=\"dimensionless\"></cn>\n"
+        "      </degree>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\"/>\n"
+        "        </degree>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathLogbaseElementsWithLeadingPlusSign)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <log/>\n"
+        "      <logbase>\n"
+        "        <cn cellml:units=\"dimensionless\">+2</cn>\n"
+        "      </logbase>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ(size_t(0), v->issueCount());
+}
+
+TEST(Validator, mathLogbaseElementsWithDegenerateRealNumbers)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <apply>\n"
+        "        <log/>\n"
+        "        <logbase>\n"
+        "          <cn cellml:units=\"dimensionless\">-.</cn>\n"
+        "        </logbase>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "      <apply>\n"
+        "        <log/>\n"
+        "        <logbase>\n"
+        "          <cn cellml:units=\"dimensionless\">-</cn>\n"
+        "        </logbase>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "      <apply>\n"
+        "        <log/>\n"
+        "        <logbase>\n"
+        "          <cn cellml:units=\"dimensionless\">.</cn>\n"
+        "        </logbase>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathLogbaseElementsWithEmptyCnElements)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <ci>A</ci>\n"
+        "    <apply>\n"
+        "      <plus/>\n"
+        "      <apply>\n"
+        "        <log/>\n"
+        "        <logbase>\n"
+        "          <cn cellml:units=\"dimensionless\"></cn>\n"
+        "        </logbase>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "      <apply>\n"
+        "        <log/>\n"
+        "        <logbase>\n"
+        "          <cn cellml:units=\"dimensionless\"/>\n"
+        "        </logbase>\n"
+        "        <ci>B</ci>\n"
+        "      </apply>\n"
+        "    </apply>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+        "Math has a 'cn' element of 'real' type with no valid text node (representing a basic number) as a child.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
 
     v->validateModel(m);
 
@@ -4004,5 +4432,238 @@ TEST(Validator, invalidMathMLElementsChildrenOrSiblings)
 
     validator->validateModel(model);
 
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
+
+TEST(Validator, importedComponentUsingIllDefinedUnits)
+{
+    auto parser = libcellml::Parser::create();
+    auto validator = libcellml::Validator::create();
+    auto importer = libcellml::Importer::create();
+
+    // Control: the imported model on its own is invalid because 'broken_units'
+    // references units that do not exist.
+    auto importedModel = parser->parseModel(fileContents("importer/component_with_broken_units.cellml"));
+    EXPECT_EQ(size_t(0), parser->issueCount());
+    EXPECT_FALSE(importedModel->isDefined());
+    validator->validateModel(importedModel);
+    EXPECT_LT(size_t(0), validator->errorCount());
+
+    auto model = parser->parseModel(fileContents("importer/import_component_with_broken_units.cellml"));
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    importer->resolveImports(model, resourcePath("importer/"));
+    EXPECT_EQ(size_t(0), importer->issueCount());
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    // The imported component relies on ill-defined units, which isDefined() reports ...
+    EXPECT_FALSE(model->component("imported_component")->isDefined());
+    EXPECT_FALSE(model->isDefined());
+
+    // ... so the validator should report an issue for the importing model too.
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'component_using_broken_units' from 'component_with_broken_units.cellml' has an error:\n"
+        "   - Units reference 'units_that_do_not_exist' in units 'broken_units' is not a valid reference to a local units or a standard unit type.",
+    };
+
+    validator->validateModel(model);
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
+
+TEST(Validator, invalidMinMaxRemSiblings)
+{
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'min' element without at least one MathML sibling.",
+        "Math has a 'max' element without at least one MathML sibling.",
+        "Math has a 'rem' element without exactly two MathML siblings.",
+        "Math has a 'rem' element without exactly two MathML siblings.",
+        "Math has a 'rem' element without exactly two MathML siblings.",
+        "Math has a 'min' element which is not the first MathML sibling.",
+        "Math has a 'rem' element which is not the first MathML sibling.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("invalidminmaxremsiblings.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto validator = libcellml::Validator::create();
+
+    validator->validateModel(model);
+
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
+
+TEST(Validator, validateMathmlConcurrently)
+{
+    // Validate a model that yields some W3C MathML DTD errors from several threads at the same time. Each thread uses
+    // (and, upon exiting, frees) its own parsed MathML DTD, so each thread should get the same issues as the main
+    // thread, which validates the model once all the other threads have exited.
+
+    static const size_t THREAD_COUNT = 8;
+    static const size_t VALIDATION_COUNT = 5;
+
+    auto validate = [](const std::string &modelContents) {
+        auto parser = libcellml::Parser::create();
+        auto model = parser->parseModel(modelContents);
+        auto validator = libcellml::Validator::create();
+
+        validator->validateModel(model);
+
+        std::vector<std::string> issues;
+
+        for (size_t i = 0; i < validator->issueCount(); ++i) {
+            issues.push_back(validator->issue(i)->description());
+        }
+
+        return issues;
+    };
+
+    auto modelContents = fileContents("invalidmathmlelementschildrenorsiblings.cellml");
+    std::vector<std::vector<std::vector<std::string>>> issues(THREAD_COUNT, std::vector<std::vector<std::string>>(VALIDATION_COUNT));
+    std::vector<std::thread> threads;
+    std::atomic<size_t> readyThreadCount(0);
+
+    for (size_t i = 0; i < THREAD_COUNT; ++i) {
+        threads.emplace_back([&, i]() {
+            // Wait for all the threads to be ready, so that they all validate the model at the same time.
+
+            ++readyThreadCount;
+
+            while (readyThreadCount < THREAD_COUNT) {
+                std::this_thread::yield();
+            }
+
+            for (size_t j = 0; j < VALIDATION_COUNT; ++j) {
+                issues[i][j] = validate(modelContents);
+            }
+        });
+    }
+
+    for (auto &thread : threads) {
+        thread.join();
+    }
+
+    auto expectedIssues = validate(modelContents);
+
+    EXPECT_FALSE(expectedIssues.empty());
+
+    for (size_t i = 0; i < THREAD_COUNT; ++i) {
+        for (size_t j = 0; j < VALIDATION_COUNT; ++j) {
+            EXPECT_EQ(expectedIssues, issues[i][j]);
+        }
+    }
+}
+
+TEST(Validator, importedComponentVariablesUnitsCheckedOnce)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"broken_units\">\n"
+        "    <unit units=\"units_that_do_not_exist\"/>\n"
+        "  </units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"a\" interface=\"public\"/>\n"
+        "    <variable name=\"b\" units=\"second\" interface=\"public\"/>\n"
+        "    <variable name=\"c\" units=\"broken_units\" interface=\"public\"/>\n"
+        "    <variable name=\"d\" units=\"broken_units\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\">\n"
+        "    <component name=\"imported_component\" component_ref=\"c\"/>\n"
+        "  </import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Variable 'a' in component 'c' does not have any units specified.",
+        "Imported component 'imported_component' is not valid because:\n"
+        "  -> Component 'imported_component' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Units reference 'units_that_do_not_exist' in units 'broken_units' is not a valid reference to a local units or a standard unit type.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
+    EXPECT_EQ_ISSUES(expectedIssues, validator);
+}
+
+TEST(Validator, importedComponentNamedAsUnitsInImportedModelIsNotAUnitsCycle)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"imported\">\n"
+        "  <units name=\"U\"><unit units=\"second\"/></units>\n"
+        "  <units name=\"A\"><unit units=\"U\"/></units>\n"
+        "  <component name=\"c\"><variable name=\"v\" units=\"A\" interface=\"public\"/></component>\n"
+        "</model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\"><component name=\"U\" component_ref=\"c\"/></import>\n"
+        "</model>\n";
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
+    EXPECT_EQ(size_t(0), validator->issueCount());
+}
+
+TEST(Validator, importedComponentUnitsIssueAttributedToComponentAfterImportedUnits)
+{
+    const std::string importedModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"imported\">\n"
+        "  <import xlink:href=\"units.cellml\"><units name=\"X\" units_ref=\"good\"/></import>\n"
+        "  <units name=\"B\"><unit units=\"nope\"/></units>\n"
+        "  <component name=\"c\">\n"
+        "    <variable name=\"v1\" units=\"X\" interface=\"public\"/>\n"
+        "    <variable name=\"v2\" units=\"B\" interface=\"public\"/>\n"
+        "  </component>\n"
+        "</model>\n";
+    const std::string unitsModelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" name=\"units\"><units name=\"good\"><unit units=\"second\"/></units></model>\n";
+    const std::string modelString =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<model xmlns=\"http://www.cellml.org/cellml/2.0#\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" name=\"main\">\n"
+        "  <import xlink:href=\"imported.cellml\"><component name=\"ic\" component_ref=\"c\"/></import>\n"
+        "</model>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Imported component 'ic' is not valid because:\n"
+        "  -> Component 'ic' importing 'c' from 'imported.cellml' has an error:\n"
+        "   - Units reference 'nope' in units 'B' is not a valid reference to a local units or a standard unit type.",
+    };
+
+    auto parser = libcellml::Parser::create();
+    auto importer = libcellml::Importer::create();
+    auto validator = libcellml::Validator::create();
+
+    auto model = parser->parseModel(modelString);
+    importer->addModel(parser->parseModel(importedModelString), "imported.cellml");
+    importer->addModel(parser->parseModel(unitsModelString), "units.cellml");
+    importer->resolveImports(model, "");
+    EXPECT_FALSE(model->hasUnresolvedImports());
+
+    validator->validateModel(model);
     EXPECT_EQ_ISSUES(expectedIssues, validator);
 }

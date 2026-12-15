@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" xmlns:xlink="http://www.w3.org/1999/xlink" name="importing_model">
+  <import xlink:href="component_with_broken_units.cellml">
+    <component component_ref="component_using_broken_units" name="imported_component"/>
+  </import>
+</model>

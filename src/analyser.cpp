@@ -522,6 +522,18 @@ void Analyser::AnalyserImpl::analyseNode(const XmlNodePtr &node,
 
         analyseNode(mathmlChildNode(node, 0), tempAst, astParent, component, equation);
 
+        // A unary "min" or "max" is equivalent to its argument, so replace it with its argument.
+
+        if ((childCount == 2)
+            && ((tempAst->mPimpl->mType == AnalyserEquationAst::Type::MIN)
+                || (tempAst->mPimpl->mType == AnalyserEquationAst::Type::MAX))) {
+            tempAst = tempAst->mPimpl->mOwnedLeftChild;
+
+            tempAst->mPimpl->mParent = astParent;
+        }
+
+        // Update the AST to be the one we just created.
+
         ast = tempAst;
 
         // Relational and logical operators.
@@ -605,11 +617,19 @@ void Analyser::AnalyserImpl::analyseNode(const XmlNodePtr &node,
     } else if (node->isMathmlElement("min")) {
         ast->mPimpl->populate(AnalyserEquationAst::Type::MIN, astParent);
 
-        mAnalyserModel->mPimpl->mNeedMinFunction = true;
+        // Note: a unary "min" is replaced with its argument (see above), so it doesn't need our "min" function.
+
+        if (mathmlChildCount(node->parent()) > 2) {
+            mAnalyserModel->mPimpl->mNeedMinFunction = true;
+        }
     } else if (node->isMathmlElement("max")) {
         ast->mPimpl->populate(AnalyserEquationAst::Type::MAX, astParent);
 
-        mAnalyserModel->mPimpl->mNeedMaxFunction = true;
+        // Note: a unary "max" is replaced with its argument (see above), so it doesn't need our "max" function.
+
+        if (mathmlChildCount(node->parent()) > 2) {
+            mAnalyserModel->mPimpl->mNeedMaxFunction = true;
+        }
     } else if (node->isMathmlElement("rem")) {
         ast->mPimpl->populate(AnalyserEquationAst::Type::REM, astParent);
 
@@ -1942,7 +1962,7 @@ void Analyser::AnalyserImpl::analyseEquationUnits(const AnalyserEquationAstPtr &
                                            + expressionUnits(rightChild, unitsMaps, userUnitsMaps, unitsMultipliers) + ".";
                     }
                 }
-            } else if (rightChild->type() == AnalyserEquationAst::Type::POWER) {
+            } else if ((rightChild != nullptr) && (rightChild->type() == AnalyserEquationAst::Type::POWER)) {
                 issueDescription = "The units in " + expression(ast) + " may not be equivalent. "
                                    + expressionUnits(leftChild, unitsMaps, userUnitsMaps, unitsMultipliers) + " while "
                                    + expression(rightChild->mPimpl->mOwnedRightChild, false) + " may result in " + expression(rightChild, false) + " having different units.";
@@ -2922,6 +2942,16 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
         aie2aetMappings.emplace(internalEquation, type);
     }
 
+    // Retrieve the equations used to compute each variable, in equation order.
+
+    std::unordered_map<AnalyserInternalVariable *, std::vector<AnalyserInternalEquationPtr>> equationsOfVariable;
+
+    for (const auto &internalEquation : mInternalEquations) {
+        for (const auto &unknownVariable : internalEquation->mUnknownVariables) {
+            equationsOfVariable[unknownVariable.get()].push_back(internalEquation);
+        }
+    }
+
     // Make our internal variables available through our API.
 
     std::map<AnalyserInternalVariablePtr, AnalyserVariablePtr> aiv2avMappings;
@@ -2970,9 +3000,10 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
 
         AnalyserEquationPtrs equations;
         auto isNlaEquation = false;
+        auto computing = equationsOfVariable.find(internalVariable.get());
 
-        for (const auto &internalEquation : mInternalEquations) {
-            if (std::find(internalEquation->mUnknownVariables.begin(), internalEquation->mUnknownVariables.end(), internalVariable) != internalEquation->mUnknownVariables.end()) {
+        if (computing != equationsOfVariable.end()) {
+            for (const auto &internalEquation : computing->second) {
                 equations.push_back(aie2aeMappings[internalEquation]);
 
                 if ((aie2aetMappings.find(internalEquation) != aie2aetMappings.end())
@@ -3164,6 +3195,8 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
 
         analyserEquation->mPimpl->mIsStateRateBased = isStateRateBased(analyserEquation, checkedEquations);
     }
+
+    mAnalyserModel->mPimpl->buildAnalyserVariableByGroup();
 }
 
 AnalyserExternalVariablePtrs::const_iterator Analyser::AnalyserImpl::findExternalVariable(const VariablePtr &variable) const
