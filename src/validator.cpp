@@ -729,7 +729,7 @@ public:
 bool checkForLocalCycles(const History &history, const HistoryEpochPtr &h)
 {
     return std::find_if(history.begin(), history.end(),
-                        [=](const HistoryEpochPtr &i) -> bool { return (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
+                        [=](const HistoryEpochPtr &i) -> bool { return (i->mType == h->mType) && (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
            != history.end();
 }
 
@@ -1039,6 +1039,24 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
     }
 
     handleErrorsFromImports(initialIssueCount, isOriginatingModel, "Component", componentName, history, component, nullptr);
+
+    if (!isImported && !isOriginatingModel) {
+        // Validate the units used by variables of this imported component here.
+
+        auto model = owningModel(component);
+        NameList unitsNamesValidated;
+        for (size_t i = 0; i < component->variableCount(); ++i) {
+            auto units = component->variable(i)->units();
+            auto unitsName = (units != nullptr) ? units->name() : "";
+            // Missing or invalid units names are already reported by validateVariable().
+            if (isCellmlIdentifier(unitsName) && !isStandardUnitName(unitsName) && model->hasUnits(unitsName)
+                && (std::find(unitsNamesValidated.begin(), unitsNamesValidated.end(), unitsName) == unitsNamesValidated.end())) {
+                unitsNamesValidated.push_back(unitsName);
+                auto unitsHistory = history;
+                validateUnits(model->units(unitsName), unitsHistory, modelsVisited, history.back()->mDestinationUrl);
+            }
+        }
+    }
 }
 
 std::set<std::string> namesInCycle(NameList allNames)
@@ -2102,9 +2120,18 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
 
         hasOneMathmlSibling(parentNode, node, component)
             && isFirstMathmlSibling(parentNode, node, component);
-    } else if (node->isMathmlElement("min")) {
-    } else if (node->isMathmlElement("max")) {
+    } else if (node->isMathmlElement("min")
+               || node->isMathmlElement("max")) {
+        auto parentNode = node->parent();
+
+        hasAtLeastOneMathmlSibling(parentNode, node, component)
+            && isFirstMathmlSibling(parentNode, node, component);
     } else if (node->isMathmlElement("rem")) {
+        auto parentNode = node->parent();
+
+        hasTwoMathmlSiblings(parentNode, node, component)
+            && isFirstMathmlSibling(parentNode, node, component);
+
         // Calculus elements.
 
     } else if (node->isMathmlElement("diff")) {

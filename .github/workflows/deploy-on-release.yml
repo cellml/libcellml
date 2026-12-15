@@ -337,13 +337,16 @@ jobs:
           #CIBW_BUILD_VERBOSITY: 1
           CIBW_ARCHS: auto64
           CIBW_BUILD: ${{ steps.setup.outputs.build }}
-          CIBW_BEFORE_ALL_LINUX: yum install -y libxml2-devel || (apk add libxml2-dev && rm /usr/lib/cmake/libxml2/libxml2-config.cmake)
+          # Linux: build static zlib and libxml2 (see wheel_dependencies/CMakeLists.txt) and link them into
+          # libcellml.so, hiding their symbols. The default auditwheel repair then verifies the wheel is manylinux/musllinux compliant.
+          CIBW_BEFORE_ALL_LINUX: pipx install ninja && cd src/bindings/python && cmake -S wheel_dependencies -B build-wheel_dependencies -G Ninja && cmake --build build-wheel_dependencies
           CIBW_ENVIRONMENT: >
             LIBCELLML_VERSION_TAG=${{ github.event.release.tag_name }}
             MACOSX_DEPLOYMENT_TARGET=14.0
-          CIBW_BEFORE_BUILD_LINUX: pip install renamewheel
+          CIBW_ENVIRONMENT_LINUX: >
+            LIBCELLML_VERSION_TAG=${{ github.event.release.tag_name }}
+            SKBUILD_CMAKE_DEFINE="CMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL;CMAKE_MODULE_LINKER_FLAGS=-Wl,--exclude-libs,ALL"
           CIBW_BEFORE_BUILD_WINDOWS: cd src/bindings/python && cmake -S wheel_dependencies -B build-wheel_dependencies -G Ninja && cd build-wheel_dependencies && ninja
-          CIBW_REPAIR_WHEEL_COMMAND_LINUX: renamewheel -w {dest_dir} {wheel}
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: ""
           CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: ""
         with:
