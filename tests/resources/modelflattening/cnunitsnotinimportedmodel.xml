@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" xmlns:xlink="http://www.w3.org/1999/xlink" name="main_model">
+    <import xlink:href="import_for_cnunitsnotinimportedmodel.xml">
+        <component component_ref="my_component" name="my_component"/>
+    </import>
+    <units name="my_units"/>
+    <component name="local_child">
+        <variable name="v" units="second" interface="public"/>
+        <math xmlns="http://www.w3.org/1998/Math/MathML" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+            <apply>
+                <eq/>
+                <ci>v</ci>
+                <cn cellml:units="my_units">1</cn>
+            </apply>
+        </math>
+    </component>
+    <encapsulation>
+        <component_ref component="my_component">
+            <component_ref component="local_child"/>
+        </component_ref>
+    </encapsulation>
+</model>
