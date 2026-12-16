@@ -655,6 +655,48 @@ TEST(Generator, algebraicSystemWithUntrackedDependencies)
     EXPECT_EQ_FILE_CONTENTS("generator/algebraic_system_with_untracked_dependencies/model.untracked.py", generator->implementationCode(analyserModel, profile, generatorVariableTracker));
 }
 
+TEST(Generator, nlaSystemWithTwoUntrackedRateDependencies)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/nla_system_with_two_untracked_rate_dependencies/model.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->errorCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+    auto tracker = libcellml::GeneratorVariableTracker::create();
+    auto component = model->component("my_component");
+
+    for (const auto &name : {"r", "s", "q"}) {
+        tracker->untrackVariable(analyserModel->analyserVariable(component->variable(name)));
+    }
+
+    auto c = generator->implementationCode(analyserModel, libcellml::GeneratorProfile::create(), tracker);
+    auto objectiveStart = c.find("void objectiveFunction0");
+    EXPECT_NE(std::string::npos, objectiveStart);
+    auto objectiveEnd = c.find("\n}", objectiveStart);
+    EXPECT_NE(std::string::npos, objectiveEnd);
+    auto objective = c.substr(objectiveStart, objectiveEnd - objectiveStart);
+
+    auto rate = objective.find("rates[0] = -states[0];");
+    auto r = objective.find("my_component_r = 3.0*rates[0]+states[0];");
+    auto s = objective.find("my_component_s = my_component_r+1.0;");
+    auto q = objective.find("my_component_q = my_component_s+1.0;");
+
+    EXPECT_NE(std::string::npos, rate);
+    EXPECT_NE(std::string::npos, r);
+    EXPECT_NE(std::string::npos, s);
+    EXPECT_NE(std::string::npos, q);
+    EXPECT_LT(rate, r);
+    EXPECT_LT(r, s);
+    EXPECT_LT(s, q);
+}
+
 TEST(Generator, algebraicSystemWithVariousDependenciesOrdered)
 {
     auto parser = libcellml::Parser::create();
