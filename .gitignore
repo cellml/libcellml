@@ -26,3 +26,9 @@ CMakeLists.txt.user
 .actrc
 act-payload.json
 act-*input.txt
+
+# AI Agents
+CLAUDE.local.md
+.claude
+Claude Outputs
+
