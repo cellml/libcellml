@@ -19,19 +19,20 @@ The following is a list of exceptions/deviations from the Google style guide tha
 Spelling and licence
 ====================
 
- * Use British spelling in code, messages and documentation, for example :code:`analyser`, :code:`behaviour` and :code:`initialise`.
+ * Use British spelling in code, messages, and documentation (e.g., :code:`analyser`, :code:`behaviour`, and :code:`initialise`).
  * New source files start with the Apache licence header used in the existing files.
 
 Compiler warnings
 =================
 
- * Warnings are treated as errors by default (the :code:`TWAE` CMake option): :code:`-Wall -W -Werror` with GCC and Clang, and :code:`/W4 /WX` with MSVC.
+ * Warnings are treated as errors by default (the :code:`TWAE` CMake option).
    A warning that only one compiler reports fails CI on that platform.
 
 Code comments
 =============
 
  * Keep code comments short and only where they add something.
+ * Code comments are to fit within 120 characters per line.
  * Public API is documented with Doxygen in the headers, so don't repeat that documentation in the source files.
 
 Doxygen comments
@@ -65,7 +66,7 @@ Following the CellML specification
 ==================================
 
  * Validation follows the normative rules of the CellML 2.0 specification.
-   If an example in the specification disagrees with its rule, follow the rule and point out the difference in the pull request.
+ * If an example in the specification disagrees with its rule, follow the rule and point out the difference in the pull request.
 
 Rules checked by the tests
 ==========================

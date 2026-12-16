@@ -140,11 +140,12 @@ Where you need to change code in response to a comment, be sure to include the c
 The commit code on its own is enough, as reviewers can see what changed.
 
 The repository owners may merge :code:`main` into your branch to keep it up to date.
-Pull before you push, and don't force-push a branch that is under review.
+Pull before you push.
+Force-pushing to tidy up your own commits is fine, as long as you have pulled first.
 
 Completing
 ==========
-To complete the process, two owners of the :term:`prime repository` need to approve the pull request on GitHub, to show that they are satisfied that the work on the issue is complete and also that the feedback has been addressed, in essence that they are happy to merge the submission.
+To complete the process, two owners of the :term:`prime repository` need to approve the pull request on GitHub, to show that they are satisfied that the work on the issue is complete and also that the feedback has been addressed.
 GitHub requires both approvals before the pull request can be merged.
 Pushing new commits dismisses earlier approvals, so the owners approve again after the last push.
 For larger submissions one of the owners will post a comment on the issue notifying subscribers that they intend to merge the pull request.

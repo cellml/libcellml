@@ -23,10 +23,11 @@ CMake only creates the target for a check when it finds the tools that the check
 Unit tests
 ~~~~~~~~~~
 Build with :code:`cmake --build build`, then run all the tests with :code:`ctest --test-dir build --output-on-failure`.
-In CI, every test must pass on Windows, Linux and macOS, with static and shared builds, and with and without the Python bindings.
+In CI, every test must pass on Windows, Linux, and macOS, with static and shared builds, and with and without the JavaScript and Python bindings.
 
 The C++ tests listed in each :code:`tests.cmake` file are built into an executable named after the test, for example :code:`test_parser` for :code:`tests/parser/`, which can also be run on its own.
 The Python tests are registered with CTest under names starting with :code:`python_`, so :code:`ctest --test-dir build -R python_` runs only those.
+The JavaScript tests use Jest and need a separate build with Emscripten, described in `JavaScript bindings`_ below.
 
 Formatting
 ~~~~~~~~~~
@@ -38,7 +39,7 @@ Coverage
 ~~~~~~~~
 :code:`cmake --build build --target llvm_coverage` runs the C++ tests and prints a coverage summary of the library.
 It needs Clang and the LLVM tools :code:`llvm-profdata` and :code:`llvm-cov`.
-CI requires full coverage: the :code:`TOTAL` row must show :code:`100.00%` in all four columns, for regions, functions, lines and branches.
+CI requires full coverage: the :code:`TOTAL` row must show :code:`100.00%` in all four columns, for regions, functions, lines, and branches.
 
 :code:`cmake --build build --target llvm_coverage_report` writes an HTML report that shows the lines and branches no test reaches, and prints where the report is.
 
