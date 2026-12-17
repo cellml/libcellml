@@ -1391,6 +1391,160 @@ TEST(Validator, mathLogbaseElementsWithEmptyCnElements)
     EXPECT_EQ_ISSUES(expectedIssues, v);
 }
 
+TEST(Validator, mathBvarElementsWithValidChildren)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "      </bvar>\n"
+        "      <ci>A</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">2</cn>\n"
+        "        </degree>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ(size_t(0), v->issueCount());
+}
+
+TEST(Validator, mathBvarElementsWithInvalidFirstChild)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">2</cn>\n"
+        "        </degree>\n"
+        "        <ci>t</ci>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <degree>\n"
+        "          <cn cellml:units=\"dimensionless\">2</cn>\n"
+        "        </degree>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <cn cellml:units=\"dimensionless\">2</cn>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <apply>\n"
+        "          <plus/>\n"
+        "          <ci>t</ci>\n"
+        "          <ci>A</ci>\n"
+        "        </apply>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'bvar' element which first child is not a 'ci' element.",
+        "Math has a 'bvar' element which first child is not a 'ci' element.",
+        "Math has a 'bvar' element which first child is not a 'ci' element.",
+        "Math has a 'bvar' element which first child is not a 'ci' element.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
+TEST(Validator, mathBvarElementsWithInvalidSecondChild)
+{
+    const std::string math =
+        "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" xmlns:cellml=\"http://www.cellml.org/cellml/2.0#\">\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <ci>A</ci>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "  <apply>\n"
+        "    <eq/>\n"
+        "    <apply>\n"
+        "      <diff/>\n"
+        "      <bvar>\n"
+        "        <ci>t</ci>\n"
+        "        <cn cellml:units=\"dimensionless\">2</cn>\n"
+        "      </bvar>\n"
+        "      <ci>B</ci>\n"
+        "    </apply>\n"
+        "    <cn cellml:units=\"dimensionless\">1</cn>\n"
+        "  </apply>\n"
+        "</math>\n";
+    const std::vector<std::string> expectedIssues = {
+        "Math has a 'bvar' element which second child is not a 'degree' element.",
+        "Math has a 'bvar' element which second child is not a 'degree' element.",
+    };
+
+    libcellml::ValidatorPtr v = libcellml::Validator::create();
+    libcellml::ModelPtr m = createModelWithMath(math);
+
+    v->validateModel(m);
+
+    EXPECT_EQ_ISSUES(expectedIssues, v);
+}
+
 TEST(Validator, validMathMLCiAndCnElementsWithCellMLUnits)
 {
     const std::string math =
@@ -4415,6 +4569,8 @@ TEST(Validator, invalidMathMLElementsChildrenOrSiblings)
         "Math has a 'diff' element which first sibling is not a 'bvar' element.",
         "Math has a 'bvar' element which is not the second MathML sibling.",
         "Math has a 'bvar' element without exactly one or two MathML children.",
+        "Math has a 'bvar' element which first child is not a 'ci' element.",
+        "Math has a 'bvar' element which second child is not a 'degree' element.",
         "W3C MathML DTD error: Element true was declared EMPTY this one has content.",
         "W3C MathML DTD error: Element false was declared EMPTY this one has content.",
         "W3C MathML DTD error: Element exponentiale was declared EMPTY this one has content.",
