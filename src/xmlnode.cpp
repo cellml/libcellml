@@ -224,6 +224,9 @@ bool XmlNode::isComment() const
 
 std::string XmlNode::name() const
 {
+    if (mPimpl->mXmlNodePtr->name == nullptr) {
+        return {};
+    }
     return reinterpret_cast<const char *>(mPimpl->mXmlNodePtr->name);
 }
 
@@ -311,8 +314,7 @@ XmlNodePtr XmlNode::parent() const
 std::string XmlNode::convertToString() const
 {
     // Fast path for a text node whose content xmlNodeDump() would output unchanged: printable ASCII, tabs and new
-    // lines, with no characters that it escapes ('<', '>', '&' and carriage returns). This is the common case of the
-    // content of a ci or cn element, and it avoids a buffer allocation and a serialisation per call.
+    // lines, with no characters that it escapes ('<', '>', '&' and carriage returns).
     if (mPimpl->mXmlNodePtr->type == XML_TEXT_NODE) {
         const auto *content = reinterpret_cast<const char *>(mPimpl->mXmlNodePtr->content);
         bool plain = true;
@@ -327,10 +329,9 @@ std::string XmlNode::convertToString() const
             return content;
         }
     }
-    xmlKeepBlanksDefault(1);
     xmlBufferPtr buffer = xmlBufferCreate();
     xmlNodeDump(buffer, mPimpl->mXmlNodePtr->doc, mPimpl->mXmlNodePtr, 0, 0);
-    std::string contentString = std::string(reinterpret_cast<const char *>(buffer->content));
+    std::string contentString = std::string(reinterpret_cast<const char *>(xmlBufferContent(buffer)));
     xmlBufferFree(buffer);
     return contentString;
 }

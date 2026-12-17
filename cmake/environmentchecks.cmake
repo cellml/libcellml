@@ -26,16 +26,32 @@ if (EMSCRIPTEN)
     find_program(NODE_EXE NAMES ${PREFERRED_NODE_NAMES} node)
     find_program(NPM_EXE NAMES ${PREFERRED_NPM_NAMES} npm)
 else ()
-  if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.18 AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_FIND_PYTHON_DEVELOPMENT_TYPE Development.Module)
-    set(FIND_PYTHON_DEVELOPMENT_MODULE TRUE)
-  else()
-    set(_FIND_PYTHON_DEVELOPMENT_TYPE Development)
-  endif()
-
   test_undefined_symbols_allowed()
 
-  find_package(Python ${PREFERRED_PYTHON_VERSION} COMPONENTS Interpreter ${_FIND_PYTHON_DEVELOPMENT_TYPE})
+  # When building with scikit-build-core (as we do when using cibuildwheel and
+  # src/bindings/python/pyproject.toml) we can make use of the variables
+  # SKBUILD_SABI_COMPONENT and SKBUILD_SABI_VERSION to build against the stable ABI (Py_LIMITED_API).
+  # Otherwise, we build against the full API of the Python that is found.
+  set(LIBCELLML_PYTHON_LIMITED_API OFF)
+  if(SKBUILD_SABI_COMPONENT)
+    find_package(Python ${PREFERRED_PYTHON_VERSION} REQUIRED COMPONENTS Interpreter ${SKBUILD_SABI_COMPONENT})
+    set(_PYTHON_LINK_TARGET Python::SABIModule)
+    set(LIBCELLML_PYTHON_LIMITED_API ON)
+
+    # Convert the minimum Python version, e.g. 3.10, to a Py_LIMITED_API value, e.g. 0x030A0000.
+    string(REPLACE "." ";" _SABI_VERSION_PARTS "${SKBUILD_SABI_VERSION}")
+    list(GET _SABI_VERSION_PARTS 0 _SABI_VERSION_MAJOR)
+    list(GET _SABI_VERSION_PARTS 1 _SABI_VERSION_MINOR)
+    math(EXPR LIBCELLML_PY_LIMITED_API_VALUE "(${_SABI_VERSION_MAJOR} << 24) | (${_SABI_VERSION_MINOR} << 16)" OUTPUT_FORMAT HEXADECIMAL)
+    message(STATUS "Building Python bindings against the stable ABI (Py_LIMITED_API=${LIBCELLML_PY_LIMITED_API_VALUE}).")
+  else()
+    find_package(Python ${PREFERRED_PYTHON_VERSION} COMPONENTS Interpreter Development.Module)
+    if(TARGET Python::Module)
+      set(_PYTHON_LINK_TARGET Python::Module)
+    else()
+      message(STATUS "Could not find Python::Module target.")
+    endif()
+  endif()
 
   find_program(BUILDCACHE_EXE buildcache)
   if(NOT BUILDCACHE_EXE)
@@ -55,13 +71,15 @@ else ()
   find_program(INSTALL_NAME_TOOL_EXE NAMES ${PREFERRED_INSTALL_NAME_TOOL_NAMES} install_name_tool)
 
   if(Python_Interpreter_FOUND)
-    if(NOT DEFINED TEST_COVERAGE_RESULT)
-      set(TEST_COVERAGE_RESULT -1 CACHE INTERNAL "Result of testing for Python coverage.")
+    if(NOT DEFINED TEST_COVERAGE_RESULT OR NOT TEST_COVERAGE_RESULT STREQUAL "0")
+      set(TEST_COVERAGE_RESULT "-1" CACHE INTERNAL "Result of testing for Python coverage.")
       message(STATUS "Performing Test HAVE_COVERAGE")
       get_filename_component(PYTHON_DIR ${Python_EXECUTABLE} DIRECTORY)
       execute_process(COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/python_package_check.py exclude-until-coverage-plugin
         RESULT_VARIABLE TEST_COVERAGE_RESULT OUTPUT_QUIET ERROR_QUIET)
-      if(TEST_COVERAGE_RESULT EQUAL 0)
+      # Update TEST_COVERAGE_RESULT with test outcome.
+      set(TEST_COVERAGE_RESULT ${TEST_COVERAGE_RESULT} CACHE INTERNAL "Result of testing for Python coverage.")
+      if(TEST_COVERAGE_RESULT STREQUAL "0")
         set(HAVE_COVERAGE TRUE)
         message(STATUS "Performing Test HAVE_COVERAGE - Success")
       else()
@@ -73,15 +91,15 @@ else ()
 
   find_package(Doxygen)
   find_package(Sphinx)
-  find_package(SWIG 3)
+  find_package(SWIG 4)
 
   set(_ORIGINAL_CMAKE_REQUIRED_FLAGS ${CMAKE_REQUIRED_FLAGS})
 
-  set(CMAKE_REQUIRED_FLAGS -fprofile-instr-generate)
-  check_cxx_compiler_flag("-fprofile-instr-generate -fcoverage-mapping" LLVM_COVERAGE_COMPILER_FLAGS_OK)
+  set(CMAKE_REQUIRED_FLAGS "-fprofile-instr-generate -fprofile-update=atomic")
+  check_cxx_compiler_flag("-fprofile-instr-generate -fcoverage-mapping -fprofile-update=atomic" LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
 
-  set(CMAKE_REQUIRED_FLAGS "-fprofile-arcs -ftest-coverage")
-  check_cxx_compiler_flag("-fprofile-arcs -ftest-coverage" GCC_COVERAGE_COMPILER_FLAGS_OK)
+  set(CMAKE_REQUIRED_FLAGS "-fprofile-arcs -ftest-coverage -fprofile-update=atomic")
+  check_cxx_compiler_flag("-fprofile-arcs -ftest-coverage -fprofile-update=atomic" GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
 
   set(CMAKE_REQUIRED_FLAGS ${_ORIGINAL_CMAKE_REQUIRED_FLAGS})
 
@@ -96,12 +114,12 @@ else ()
     CLANG_TIDY_EXE
     CLANG_FORMAT_EXE
     FIND_EXE
-    GCC_COVERAGE_COMPILER_FLAGS_OK
+    GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK
     GCOV_EXE
     GIT_EXE
     INSTALL_NAME_TOOL_EXE
+    LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK
     LLVM_COV_EXE
-    LLVM_COVERAGE_COMPILER_FLAGS_OK
     LLVM_PROFDATA_EXE
     SWIG_EXECUTABLE
     VALGRIND_EXE
@@ -144,7 +162,7 @@ if(CLANG_TIDY_EXE)
   set(CLANG_TIDY_AVAILABLE TRUE CACHE INTERNAL "Executable required to perform static analysis is available.")
 endif()
 
-if(FIND_EXE AND GCOV_EXE AND Python_Interpreter_FOUND AND GCC_COVERAGE_COMPILER_FLAGS_OK)
+if(FIND_EXE AND GCOV_EXE AND Python_Interpreter_FOUND AND GCC_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
   set(COVERAGE_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executables required to run the coverage testing are available.")
 endif()
 
@@ -152,7 +170,7 @@ if(SWIG_EXECUTABLE)
   set(BINDINGS_AVAILABLE TRUE CACHE INTERNAL "Executable required to generate bindings is available.")
 endif()
 
-if(BINDINGS_AVAILABLE AND (Python_Development.Module_FOUND OR Python_Development_FOUND))
+if(BINDINGS_AVAILABLE AND _PYTHON_LINK_TARGET)
   set(PYTHON_BINDINGS_AVAILABLE TRUE CACHE INTERNAL "Requirements for creating Python bindings are available.")
 endif()
 
@@ -160,7 +178,7 @@ if(VALGRIND_EXE AND Python_Interpreter_FOUND)
   set(VALGRIND_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executable required to run valgrind testing is available.")
 endif()
 
-if(LLVM_PROFDATA_EXE AND LLVM_COV_EXE AND FIND_EXE AND LLVM_COVERAGE_COMPILER_FLAGS_OK)
+if(LLVM_PROFDATA_EXE AND LLVM_COV_EXE AND FIND_EXE AND LLVM_ATOMIC_COVERAGE_COMPILER_FLAGS_OK)
   set(LLVM_COVERAGE_TESTING_AVAILABLE TRUE CACHE INTERNAL "Executables required to run the llvm coverage testing are available.")
 endif()
 

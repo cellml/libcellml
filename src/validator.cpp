@@ -729,7 +729,7 @@ public:
 bool checkForLocalCycles(const History &history, const HistoryEpochPtr &h)
 {
     return std::find_if(history.begin(), history.end(),
-                        [=](const HistoryEpochPtr &i) -> bool { return (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
+                        [=](const HistoryEpochPtr &i) -> bool { return (i->mType == h->mType) && (i->mName == h->mName) && (i->mSourceUrl == h->mSourceUrl); })
            != history.end();
 }
 
@@ -1039,6 +1039,24 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
     }
 
     handleErrorsFromImports(initialIssueCount, isOriginatingModel, "Component", componentName, history, component, nullptr);
+
+    if (!isImported && !isOriginatingModel) {
+        // Validate the units used by variables of this imported component here.
+
+        auto model = owningModel(component);
+        NameList unitsNamesValidated;
+        for (size_t i = 0; i < component->variableCount(); ++i) {
+            auto units = component->variable(i)->units();
+            auto unitsName = (units != nullptr) ? units->name() : "";
+            // Missing or invalid units names are already reported by validateVariable().
+            if (isCellmlIdentifier(unitsName) && !isStandardUnitName(unitsName) && model->hasUnits(unitsName)
+                && (std::find(unitsNamesValidated.begin(), unitsNamesValidated.end(), unitsName) == unitsNamesValidated.end())) {
+                unitsNamesValidated.push_back(unitsName);
+                auto unitsHistory = history;
+                validateUnits(model->units(unitsName), unitsHistory, modelsVisited, history.back()->mDestinationUrl);
+            }
+        }
+    }
 }
 
 std::set<std::string> namesInCycle(NameList allNames)
@@ -2102,9 +2120,18 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
 
         hasOneMathmlSibling(parentNode, node, component)
             && isFirstMathmlSibling(parentNode, node, component);
-    } else if (node->isMathmlElement("min")) {
-    } else if (node->isMathmlElement("max")) {
+    } else if (node->isMathmlElement("min")
+               || node->isMathmlElement("max")) {
+        auto parentNode = node->parent();
+
+        hasAtLeastOneMathmlSibling(parentNode, node, component)
+            && isFirstMathmlSibling(parentNode, node, component);
     } else if (node->isMathmlElement("rem")) {
+        auto parentNode = node->parent();
+
+        hasTwoMathmlSiblings(parentNode, node, component)
+            && isFirstMathmlSibling(parentNode, node, component);
+
         // Calculus elements.
 
     } else if (node->isMathmlElement("diff")) {
@@ -2241,26 +2268,33 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
 
         auto parentNode = node->parent();
         auto siblingCount = hasOneOrTwoMathmlSiblings(parentNode, node, component);
+        auto isValidDegree = false;
 
         if (siblingCount == 1) {
-            // Used with a 'degree' element.
+            // Used with a 'bvar' element.
 
-            isSecondMathmlSibling(parentNode, node, component)
-                && hasOneMathmlChild(node, component);
+            isValidDegree = isSecondMathmlSibling(parentNode, node, component)
+                            && hasOneMathmlChild(node, component);
         } else if (siblingCount == 2) {
             // Used with a 'root' element.
 
-            hasFirstMathmlSiblingWithName(parentNode, node, "root", component)
-                && isSecondMathmlSibling(parentNode, node, component)
-                && hasOneMathmlChild(node, component);
+            isValidDegree = hasFirstMathmlSiblingWithName(parentNode, node, "root", component)
+                            && isSecondMathmlSibling(parentNode, node, component)
+                            && hasOneMathmlChild(node, component);
+        }
+
+        if (isValidDegree) {
+            validateMathMLElementsChildrenAndSiblings(mathmlChildNode(node, 0), component);
         }
     } else if (node->isMathmlElement("logbase")) {
         auto parentNode = node->parent();
 
-        hasTwoMathmlSiblings(parentNode, node, component)
+        if (hasTwoMathmlSiblings(parentNode, node, component)
             && hasFirstMathmlSiblingWithName(parentNode, node, "log", component)
             && isSecondMathmlSibling(parentNode, node, component)
-            && hasOneMathmlChild(node, component);
+            && hasOneMathmlChild(node, component)) {
+            validateMathMLElementsChildrenAndSiblings(mathmlChildNode(node, 0), component);
+        }
     } else if (node->isMathmlElement("bvar")) {
         // A 'bvar' element can have one or two children, e.g.
         //
@@ -2287,10 +2321,14 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
 
         auto parentNode = node->parent();
 
-        hasTwoMathmlSiblings(parentNode, node, component)
+        if (hasTwoMathmlSiblings(parentNode, node, component)
             && hasFirstMathmlSiblingWithName(parentNode, node, "diff", component)
             && isSecondMathmlSibling(parentNode, node, component)
-            && hasOneOrTwoMathmlChildren(node, component);
+            && hasOneOrTwoMathmlChildren(node, component)) {
+            for (size_t i = 0, iMax = mathmlChildCount(node); i < iMax; ++i) {
+                validateMathMLElementsChildrenAndSiblings(mathmlChildNode(node, i), component);
+            }
+        }
     }
 }
 

@@ -17,7 +17,6 @@ limitations under the License.
 #include "libcellml/variable.h"
 
 #include <algorithm>
-#include <cassert>
 #include <map>
 #include <unordered_set>
 #include <vector>
@@ -29,6 +28,11 @@ limitations under the License.
 #include "variable_p.h"
 
 namespace libcellml {
+
+std::string Variable::interfaceTypeAsString(Variable::InterfaceType interfaceType)
+{
+    return interfaceTypeToString.at(interfaceType);
+}
 
 std::vector<VariableWeakPtr>::const_iterator Variable::VariableImpl::findEquivalentVariable(const VariablePtr &equivalentVariable) const
 {
