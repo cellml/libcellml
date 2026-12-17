@@ -1489,10 +1489,10 @@ TEST(Validator, mathBvarElementsWithInvalidFirstChild)
         "  </apply>\n"
         "</math>\n";
     const std::vector<std::string> expectedIssues = {
-        "Math has a 'bvar' element which first child is not a 'ci' element.",
-        "Math has a 'bvar' element which first child is not a 'ci' element.",
-        "Math has a 'bvar' element which first child is not a 'ci' element.",
-        "Math has a 'bvar' element which first child is not a 'ci' element.",
+        "Math has a 'bvar' element whose first child element is 'degree' and not 'ci'.",
+        "Math has a 'bvar' element whose first child element is 'degree' and not 'ci'.",
+        "Math has a 'bvar' element whose first child element is 'cn' and not 'ci'.",
+        "Math has a 'bvar' element whose first child element is 'apply' and not 'ci'.",
     };
 
     libcellml::ValidatorPtr v = libcellml::Validator::create();
@@ -1533,8 +1533,8 @@ TEST(Validator, mathBvarElementsWithInvalidSecondChild)
         "  </apply>\n"
         "</math>\n";
     const std::vector<std::string> expectedIssues = {
-        "Math has a 'bvar' element which second child is not a 'degree' element.",
-        "Math has a 'bvar' element which second child is not a 'degree' element.",
+        "Math has a 'bvar' element whose second child element is 'ci' and not 'degree'.",
+        "Math has a 'bvar' element whose second child element is 'cn' and not 'degree'.",
     };
 
     libcellml::ValidatorPtr v = libcellml::Validator::create();
@@ -4569,8 +4569,8 @@ TEST(Validator, invalidMathMLElementsChildrenOrSiblings)
         "Math has a 'diff' element which first sibling is not a 'bvar' element.",
         "Math has a 'bvar' element which is not the second MathML sibling.",
         "Math has a 'bvar' element without exactly one or two MathML children.",
-        "Math has a 'bvar' element which first child is not a 'ci' element.",
-        "Math has a 'bvar' element which second child is not a 'degree' element.",
+        "Math has a 'bvar' element whose first child element is 'degree' and not 'ci'.",
+        "Math has a 'bvar' element whose second child element is 'ci' and not 'degree'.",
         "W3C MathML DTD error: Element true was declared EMPTY this one has content.",
         "W3C MathML DTD error: Element false was declared EMPTY this one has content.",
         "W3C MathML DTD error: Element exponentiale was declared EMPTY this one has content.",

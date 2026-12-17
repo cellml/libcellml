@@ -556,10 +556,10 @@ public:
                                    const ComponentPtr &component);
 
     bool hasFirstMathmlChildWithName(const XmlNodePtr &node,
-                                     const std::string &name,
+                                     const std::string &expectedName,
                                      const ComponentPtr &component);
     bool hasSecondMathmlChildWithName(const XmlNodePtr &node,
-                                      const std::string &name,
+                                      const std::string &expectedName,
                                       const ComponentPtr &component);
 
     /**
@@ -1991,11 +1991,13 @@ bool Validator::ValidatorImpl::hasOneOrTwoMathmlChildren(const XmlNodePtr &node,
 }
 
 bool Validator::ValidatorImpl::hasFirstMathmlChildWithName(const XmlNodePtr &node,
-                                                           const std::string &name,
+                                                           const std::string &expectedName,
                                                            const ComponentPtr &component)
 {
-    if (mathmlChildNode(node, 0)->name() != name) {
-        addMathmlIssue("Math has a '" + node->name() + "' element which first child is not a '" + name + "' element.",
+    auto childName = mathmlChildNode(node, 0)->name();
+
+    if (childName != expectedName) {
+        addMathmlIssue("Math has a '" + node->name() + "' element whose first child element is '" + childName + "' and not '" + expectedName + "'.",
                        Issue::ReferenceRule::MATH_MATHML,
                        component);
 
@@ -2006,11 +2008,13 @@ bool Validator::ValidatorImpl::hasFirstMathmlChildWithName(const XmlNodePtr &nod
 }
 
 bool Validator::ValidatorImpl::hasSecondMathmlChildWithName(const XmlNodePtr &node,
-                                                            const std::string &name,
+                                                            const std::string &expectedName,
                                                             const ComponentPtr &component)
 {
-    if (mathmlChildNode(node, 1)->name() != name) {
-        addMathmlIssue("Math has a '" + node->name() + "' element which second child is not a '" + name + "' element.",
+    auto childName = mathmlChildNode(node, 1)->name();
+
+    if (childName != expectedName) {
+        addMathmlIssue("Math has a '" + node->name() + "' element whose second child element is '" + childName + "' and not '" + expectedName + "'.",
                        Issue::ReferenceRule::MATH_MATHML,
                        component);
 
