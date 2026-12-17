@@ -555,6 +555,13 @@ public:
     bool hasOneOrTwoMathmlChildren(const XmlNodePtr &node,
                                    const ComponentPtr &component);
 
+    bool hasFirstMathmlChildWithName(const XmlNodePtr &node,
+                                     const std::string &name,
+                                     const ComponentPtr &component);
+    bool hasSecondMathmlChildWithName(const XmlNodePtr &node,
+                                      const std::string &name,
+                                      const ComponentPtr &component);
+
     /**
      * @brief Traverse the node tree for invalid MathML elements'
      * children/siblings.
@@ -1983,6 +1990,36 @@ bool Validator::ValidatorImpl::hasOneOrTwoMathmlChildren(const XmlNodePtr &node,
     return true;
 }
 
+bool Validator::ValidatorImpl::hasFirstMathmlChildWithName(const XmlNodePtr &node,
+                                                           const std::string &name,
+                                                           const ComponentPtr &component)
+{
+    if (mathmlChildNode(node, 0)->name() != name) {
+        addMathmlIssue("Math has a '" + node->name() + "' element which first child is not a '" + name + "' element.",
+                       Issue::ReferenceRule::MATH_MATHML,
+                       component);
+
+        return false;
+    }
+
+    return true;
+}
+
+bool Validator::ValidatorImpl::hasSecondMathmlChildWithName(const XmlNodePtr &node,
+                                                            const std::string &name,
+                                                            const ComponentPtr &component)
+{
+    if (mathmlChildNode(node, 1)->name() != name) {
+        addMathmlIssue("Math has a '" + node->name() + "' element which second child is not a '" + name + "' element.",
+                       Issue::ReferenceRule::MATH_MATHML,
+                       component);
+
+        return false;
+    }
+
+    return true;
+}
+
 void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const XmlNodePtr &node,
                                                                          const ComponentPtr &component)
 {
@@ -2296,7 +2333,8 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
             validateMathMLElementsChildrenAndSiblings(mathmlChildNode(node, 0), component);
         }
     } else if (node->isMathmlElement("bvar")) {
-        // A 'bvar' element can have one or two children, e.g.
+        // A 'bvar' element has a 'ci' element as its first child and, optionally,
+        // a 'degree' element as its second child, e.g.
         //
         //   <apply>
         //     <diff/>
@@ -2324,7 +2362,10 @@ void Validator::ValidatorImpl::validateMathMLElementsChildrenAndSiblings(const X
         if (hasTwoMathmlSiblings(parentNode, node, component)
             && hasFirstMathmlSiblingWithName(parentNode, node, "diff", component)
             && isSecondMathmlSibling(parentNode, node, component)
-            && hasOneOrTwoMathmlChildren(node, component)) {
+            && hasOneOrTwoMathmlChildren(node, component)
+            && hasFirstMathmlChildWithName(node, "ci", component)
+            && ((mathmlChildCount(node) == 1)
+                || hasSecondMathmlChildWithName(node, "degree", component))) {
             for (size_t i = 0, iMax = mathmlChildCount(node); i < iMax; ++i) {
                 validateMathMLElementsChildrenAndSiblings(mathmlChildNode(node, i), component);
             }
