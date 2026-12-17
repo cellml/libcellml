@@ -844,6 +844,26 @@
                 <bvar/>
                 <ci>a</ci>
             </apply>
+            <apply>
+                <!-- 'bvar' element with first MathML child not a 'ci' element. -->
+                <diff/>
+                <bvar>
+                    <degree>
+                        <ci>b</ci>
+                    </degree>
+                    <ci>a</ci>
+                </bvar>
+                <ci>b</ci>
+            </apply>
+            <apply>
+                <!-- 'bvar' element with second MathML child not a 'degree' element. -->
+                <diff/>
+                <bvar>
+                    <ci>a</ci>
+                    <ci>b</ci>
+                </bvar>
+                <ci>b</ci>
+            </apply>
         </math>
         <!-- Constants. -->
         <math xmlns="http://www.w3.org/1998/Math/MathML">
