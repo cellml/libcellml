@@ -1,0 +1,1254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="double_negation">
+  <!-- Some test equations for double negations:
+   dx/dt = 1
+   x1 = t - (-x0)
+   x2 = -(-x0)
+   x3 = -(-(-x0))
+   x4 = t - (-(-x0))
+   x5 = t - (-(-(-x0)))
+   x6 = t - (+(-(+(-x0))))
+   x7 = t - (-3)
+   x8 = t - (-(-3))
+   x9 = -(-(-3))
+   x10 = t - (-(t + x0))
+   x11 = t - (-(t - x0))
+   x12 = t - (-(t * x0))
+   x13 = t - (-(t > 5.5))
+   x14 = t * (-(-(t + x0)))
+   x15 = t / (-(-(t * x0)))
+   x16 = (-(-(t - x0))) * t
+   x17 = t - (-(-(t + x0)))
+   x18 = -(-(-(t + x0)))
+   x19 = not(-(-(t + x0)))
+   x20 = (-(-(t > 5.5))) and x0
+   x21 = -(-x0) - t
+   x22 = t - (-(t > 5.5 and x0))
+   x23 = t - (-(x0 if t > 5.5, 1 otherwise))
+   x24 = t + (-(-(t + x0)))
+   x25 = t + (-(-(t * x0)))
+   x26 = t * (-(-(t * x0)))
+   x27 = t * (-(-(t / x0)))
+   x28 = t < (-(-(t > 5.5)))
+   x29 = x0 if -(-(t > 5.5)), 1 otherwise
+   x30 = -(-(t + x0))
+   x31 = sin(-(-(t + x0)))
+   x32 = (-(-(t + x0)))^(-(-(t * x0)))
+   x33 = root(-(-(t + x0)))
+   x34 = root(-(-(t + x0)), -(-(t * x0)))
+   x35 = t * (-(-(t > 5.5 and x0)))
+   x36 = t * (-(-(not x0)))
+   x37 = t * (-(-(t^x0)))
+   x38 = t * (-(-(root(t, x0))))
+   x39 = t * (-(-(x0 if t > 5.5, 1 otherwise)))
+   x40 = t + (-(-(t - x0)))
+   x41 = (-(-(t > 5.5))) < x0
+   x42 = (-(-(t > 5.5 and x0))) < x0
+   x43 = (-(-(x0 if t > 5.5, 1 otherwise))) < x0
+   x44 = (-(-(t + x0))) < t
+   x45 = t < (-(-(t > 5.5 and x0)))
+   x46 = t < (-(-(x0 if t > 5.5, 1 otherwise)))
+   x47 = t < (-(-(t * x0)))
+   x48 = (-(-(not x0)))^t
+   x49 = (-(-(t^x0)))^t
+   x50 = (-(-(root(t, x0))))^t
+   x51 = (-(-(sin(t))))^t
+   x52 = root(-(-(not x0)), x0)
+   x53 = root(-(-(t^x0)), x0)
+   x54 = root(-(-(root(t, x0))), x0)
+   x55 = root(-(-(sin(t))), x0)
+   x56 = (-(-(x0 if t > 5.5, 1 otherwise))) if t > 5.5, 2 otherwise
+   x57 = x0 if -(-(1 if t > 5.5, 0 otherwise)), 2 otherwise
+   -->
+  <component name="c">
+    <variable name="t" units="dimensionless"/>
+    <variable name="x" units="dimensionless" initial_value="0"/>
+    <variable name="x0" units="dimensionless" initial_value="3"/>
+    <variable name="x1" units="dimensionless"/>
+    <variable name="x2" units="dimensionless"/>
+    <variable name="x3" units="dimensionless"/>
+    <variable name="x4" units="dimensionless"/>
+    <variable name="x5" units="dimensionless"/>
+    <variable name="x6" units="dimensionless"/>
+    <variable name="x7" units="dimensionless"/>
+    <variable name="x8" units="dimensionless"/>
+    <variable name="x9" units="dimensionless"/>
+    <variable name="x10" units="dimensionless"/>
+    <variable name="x11" units="dimensionless"/>
+    <variable name="x12" units="dimensionless"/>
+    <variable name="x13" units="dimensionless"/>
+    <variable name="x14" units="dimensionless"/>
+    <variable name="x15" units="dimensionless"/>
+    <variable name="x16" units="dimensionless"/>
+    <variable name="x17" units="dimensionless"/>
+    <variable name="x18" units="dimensionless"/>
+    <variable name="x19" units="dimensionless"/>
+    <variable name="x20" units="dimensionless"/>
+    <variable name="x21" units="dimensionless"/>
+    <variable name="x22" units="dimensionless"/>
+    <variable name="x23" units="dimensionless"/>
+    <variable name="x24" units="dimensionless"/>
+    <variable name="x25" units="dimensionless"/>
+    <variable name="x26" units="dimensionless"/>
+    <variable name="x27" units="dimensionless"/>
+    <variable name="x28" units="dimensionless"/>
+    <variable name="x29" units="dimensionless"/>
+    <variable name="x30" units="dimensionless"/>
+    <variable name="x31" units="dimensionless"/>
+    <variable name="x32" units="dimensionless"/>
+    <variable name="x33" units="dimensionless"/>
+    <variable name="x34" units="dimensionless"/>
+    <variable name="x35" units="dimensionless"/>
+    <variable name="x36" units="dimensionless"/>
+    <variable name="x37" units="dimensionless"/>
+    <variable name="x38" units="dimensionless"/>
+    <variable name="x39" units="dimensionless"/>
+    <variable name="x40" units="dimensionless"/>
+    <variable name="x41" units="dimensionless"/>
+    <variable name="x42" units="dimensionless"/>
+    <variable name="x43" units="dimensionless"/>
+    <variable name="x44" units="dimensionless"/>
+    <variable name="x45" units="dimensionless"/>
+    <variable name="x46" units="dimensionless"/>
+    <variable name="x47" units="dimensionless"/>
+    <variable name="x48" units="dimensionless"/>
+    <variable name="x49" units="dimensionless"/>
+    <variable name="x50" units="dimensionless"/>
+    <variable name="x51" units="dimensionless"/>
+    <variable name="x52" units="dimensionless"/>
+    <variable name="x53" units="dimensionless"/>
+    <variable name="x54" units="dimensionless"/>
+    <variable name="x55" units="dimensionless"/>
+    <variable name="x56" units="dimensionless"/>
+    <variable name="x57" units="dimensionless"/>
+    <math xmlns="http://www.w3.org/1998/Math/MathML" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>t</ci>
+          </bvar>
+          <ci>x</ci>
+        </apply>
+        <cn cellml:units="dimensionless">1</cn>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x1</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <ci>x0</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x2</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <ci>x0</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x3</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x4</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x5</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x6</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <plus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <apply>
+                  <minus/>
+                  <ci>x0</ci>
+                </apply>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x7</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <cn cellml:units="dimensionless">-3</cn>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x8</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <cn cellml:units="dimensionless">-3</cn>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x9</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <cn cellml:units="dimensionless">-3</cn>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x10</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x11</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x12</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <times/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x13</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <gt/>
+              <ci>t</ci>
+              <cn cellml:units="dimensionless">5.5</cn>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x14</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x15</ci>
+        <apply>
+          <divide/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <times/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x16</ci>
+        <apply>
+          <times/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x17</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x18</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x19</ci>
+        <apply>
+          <not/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x20</ci>
+        <apply>
+          <and/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x21</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x22</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <and/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x23</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <piecewise>
+              <piece>
+                <ci>x0</ci>
+                <apply>
+                  <gt/>
+                  <ci>t</ci>
+                  <cn cellml:units="dimensionless">5.5</cn>
+                </apply>
+              </piece>
+              <otherwise>
+                <cn cellml:units="dimensionless">1</cn>
+              </otherwise>
+            </piecewise>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x24</ci>
+        <apply>
+          <plus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x25</ci>
+        <apply>
+          <plus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <times/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x26</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <times/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x27</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <divide/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x28</ci>
+        <apply>
+          <lt/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x29</ci>
+        <piecewise>
+          <piece>
+            <ci>x0</ci>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <apply>
+                  <gt/>
+                  <ci>t</ci>
+                  <cn cellml:units="dimensionless">5.5</cn>
+                </apply>
+              </apply>
+            </apply>
+          </piece>
+          <otherwise>
+            <cn cellml:units="dimensionless">1</cn>
+          </otherwise>
+        </piecewise>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x30</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <minus/>
+            <apply>
+              <plus/>
+              <ci>t</ci>
+              <ci>x0</ci>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x31</ci>
+        <apply>
+          <sin/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x32</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <times/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x33</ci>
+        <apply>
+          <root/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x34</ci>
+        <apply>
+          <root/>
+          <degree>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <apply>
+                  <times/>
+                  <ci>t</ci>
+                  <ci>x0</ci>
+                </apply>
+              </apply>
+            </apply>
+          </degree>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x35</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <and/>
+                <apply>
+                  <gt/>
+                  <ci>t</ci>
+                  <cn cellml:units="dimensionless">5.5</cn>
+                </apply>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x36</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <not/>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x37</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <power/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x38</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <root/>
+                <degree>
+                  <ci>x0</ci>
+                </degree>
+                <ci>t</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x39</ci>
+        <apply>
+          <times/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <piecewise>
+                <piece>
+                  <ci>x0</ci>
+                  <apply>
+                    <gt/>
+                    <ci>t</ci>
+                    <cn cellml:units="dimensionless">5.5</cn>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn cellml:units="dimensionless">1</cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x40</ci>
+        <apply>
+          <plus/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x41</ci>
+        <apply>
+          <lt/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <gt/>
+                <ci>t</ci>
+                <cn cellml:units="dimensionless">5.5</cn>
+              </apply>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x42</ci>
+        <apply>
+          <lt/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <and/>
+                <apply>
+                  <gt/>
+                  <ci>t</ci>
+                  <cn cellml:units="dimensionless">5.5</cn>
+                </apply>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x43</ci>
+        <apply>
+          <lt/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <piecewise>
+                <piece>
+                  <ci>x0</ci>
+                  <apply>
+                    <gt/>
+                    <ci>t</ci>
+                    <cn cellml:units="dimensionless">5.5</cn>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn cellml:units="dimensionless">1</cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </apply>
+          <ci>x0</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x44</ci>
+        <apply>
+          <lt/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <plus/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x45</ci>
+        <apply>
+          <lt/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <and/>
+                <apply>
+                  <gt/>
+                  <ci>t</ci>
+                  <cn cellml:units="dimensionless">5.5</cn>
+                </apply>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x46</ci>
+        <apply>
+          <lt/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <piecewise>
+                <piece>
+                  <ci>x0</ci>
+                  <apply>
+                    <gt/>
+                    <ci>t</ci>
+                    <cn cellml:units="dimensionless">5.5</cn>
+                  </apply>
+                </piece>
+                <otherwise>
+                  <cn cellml:units="dimensionless">1</cn>
+                </otherwise>
+              </piecewise>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x47</ci>
+        <apply>
+          <lt/>
+          <ci>t</ci>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <times/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x48</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <not/>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x49</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <power/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x50</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <root/>
+                <degree>
+                  <ci>x0</ci>
+                </degree>
+                <ci>t</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x51</ci>
+        <apply>
+          <power/>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <sin/>
+                <ci>t</ci>
+              </apply>
+            </apply>
+          </apply>
+          <ci>t</ci>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x52</ci>
+        <apply>
+          <root/>
+          <degree>
+            <ci>x0</ci>
+          </degree>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <not/>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x53</ci>
+        <apply>
+          <root/>
+          <degree>
+            <ci>x0</ci>
+          </degree>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <power/>
+                <ci>t</ci>
+                <ci>x0</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x54</ci>
+        <apply>
+          <root/>
+          <degree>
+            <ci>x0</ci>
+          </degree>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <root/>
+                <degree>
+                  <ci>x0</ci>
+                </degree>
+                <ci>t</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x55</ci>
+        <apply>
+          <root/>
+          <degree>
+            <ci>x0</ci>
+          </degree>
+          <apply>
+            <minus/>
+            <apply>
+              <minus/>
+              <apply>
+                <sin/>
+                <ci>t</ci>
+              </apply>
+            </apply>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x56</ci>
+        <piecewise>
+          <piece>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <piecewise>
+                  <piece>
+                    <ci>x0</ci>
+                    <apply>
+                      <gt/>
+                      <ci>t</ci>
+                      <cn cellml:units="dimensionless">5.5</cn>
+                    </apply>
+                  </piece>
+                  <otherwise>
+                    <cn cellml:units="dimensionless">1</cn>
+                  </otherwise>
+                </piecewise>
+              </apply>
+            </apply>
+            <apply>
+              <gt/>
+              <ci>t</ci>
+              <cn cellml:units="dimensionless">5.5</cn>
+            </apply>
+          </piece>
+          <otherwise>
+            <cn cellml:units="dimensionless">2</cn>
+          </otherwise>
+        </piecewise>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x57</ci>
+        <piecewise>
+          <piece>
+            <ci>x0</ci>
+            <apply>
+              <minus/>
+              <apply>
+                <minus/>
+                <piecewise>
+                  <piece>
+                    <cn cellml:units="dimensionless">1</cn>
+                    <apply>
+                      <gt/>
+                      <ci>t</ci>
+                      <cn cellml:units="dimensionless">5.5</cn>
+                    </apply>
+                  </piece>
+                  <otherwise>
+                    <cn cellml:units="dimensionless">0</cn>
+                  </otherwise>
+                </piecewise>
+              </apply>
+            </apply>
+          </piece>
+          <otherwise>
+            <cn cellml:units="dimensionless">2</cn>
+          </otherwise>
+        </piecewise>
+      </apply>
+    </math>
+  </component>
+</model>

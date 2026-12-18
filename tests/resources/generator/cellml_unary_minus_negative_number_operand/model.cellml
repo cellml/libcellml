@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.cellml.org/cellml/2.0#" name="negative_number_operand">
+  <!-- Some test equations where the code of an operand starts with a negative number:
+   dx/dt = 1
+   x1 = t - (-2 * x0)
+   x2 = -(-2 * x0)
+   -->
+  <component name="c">
+    <variable name="t" units="dimensionless"/>
+    <variable name="x" units="dimensionless" initial_value="0"/>
+    <variable name="x0" units="dimensionless" initial_value="3"/>
+    <variable name="x1" units="dimensionless"/>
+    <variable name="x2" units="dimensionless"/>
+    <math xmlns="http://www.w3.org/1998/Math/MathML" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+      <apply>
+        <eq/>
+        <apply>
+          <diff/>
+          <bvar>
+            <ci>t</ci>
+          </bvar>
+          <ci>x</ci>
+        </apply>
+        <cn cellml:units="dimensionless">1</cn>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x1</ci>
+        <apply>
+          <minus/>
+          <ci>t</ci>
+          <apply>
+            <times/>
+            <cn cellml:units="dimensionless">-2</cn>
+            <ci>x0</ci>
+          </apply>
+        </apply>
+      </apply>
+      <apply>
+        <eq/>
+        <ci>x2</ci>
+        <apply>
+          <minus/>
+          <apply>
+            <times/>
+            <cn cellml:units="dimensionless">-2</cn>
+            <ci>x0</ci>
+          </apply>
+        </apply>
+      </apply>
+    </math>
+  </component>
+</model>

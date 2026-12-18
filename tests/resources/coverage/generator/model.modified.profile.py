@@ -488,7 +488,7 @@ def compute_computed_constants(voi, states, rates, constants, computed_constants
     computed_constants[65] = lt_func(constants[1], constants[0])-gt_func(constants[2], constants[3])
     computed_constants[66] = lt_func(constants[1], constants[0])-(constants[2]+constants[3])
     computed_constants[67] = lt_func(constants[1], constants[0])-constants[2]
-    computed_constants[68] = constants[1]-(-constants[0])
+    computed_constants[68] = constants[1]+constants[0]
     computed_constants[69] = constants[1]-(-constants[0]*constants[2])
     computed_constants[70] = -constants[1]
     computed_constants[71] = -lt_func(constants[1], constants[0])
