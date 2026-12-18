@@ -20,6 +20,114 @@ limitations under the License.
 
 #include <libcellml>
 
+// Unary minus tests.
+
+namespace {
+
+static void expectUnaryMinusExample(const std::string &example)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_minus/" + example + ".cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+    auto profile = libcellml::GeneratorProfile::create();
+
+    profile->setInterfaceFileNameString(example + ".h");
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus/" + example + ".h", generator->interfaceCode(analyserModel, profile));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus/" + example + ".c", generator->implementationCode(analyserModel, profile));
+
+    profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_minus/" + example + ".py", generator->implementationCode(analyserModel, profile));
+}
+
+} // namespace
+
+TEST(GeneratorUnary, unaryMinusExample01)
+{
+    // rates[0] = --1.0;
+
+    expectUnaryMinusExample("example_01");
+}
+
+TEST(GeneratorUnary, unaryMinusExample02)
+{
+    // rates[0] = --2.0*constants[0];
+
+    expectUnaryMinusExample("example_02");
+}
+
+TEST(GeneratorUnary, unaryMinusExample03)
+{
+    // rates[0] = --constants[1]/constants[0];
+
+    expectUnaryMinusExample("example_03");
+}
+
+TEST(GeneratorUnary, unaryMinusExample04)
+{
+    // rates[0] = -(-1.0);
+
+    expectUnaryMinusExample("example_04");
+}
+
+TEST(GeneratorUnary, unaryMinusExample05)
+{
+    // rates[0] = -(-constants[1]+constants[0]);
+
+    expectUnaryMinusExample("example_05");
+}
+
+TEST(GeneratorUnary, unaryMinusExample06)
+{
+    // rates[0] = -pow(-constants[1], constants[0]);
+
+    expectUnaryMinusExample("example_06");
+}
+
+TEST(GeneratorUnary, unaryMinusExample07)
+{
+    // rates[0] = constants[1]-(-constants[0]);
+
+    expectUnaryMinusExample("example_07");
+}
+
+// Unary plus tests.
+
+TEST(GeneratorUnary, unaryPlusOperandWithParentheses)
+{
+    auto parser = libcellml::Parser::create();
+    auto model = parser->parseModel(fileContents("generator/cellml_unary_plus/model.cellml"));
+
+    EXPECT_EQ(size_t(0), parser->issueCount());
+
+    auto analyser = libcellml::Analyser::create();
+
+    analyser->analyseModel(model);
+
+    EXPECT_EQ(size_t(0), analyser->issueCount());
+
+    auto analyserModel = analyser->analyserModel();
+    auto generator = libcellml::Generator::create();
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_plus/model.h", generator->interfaceCode(analyserModel));
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_plus/model.c", generator->implementationCode(analyserModel));
+
+    auto profile = libcellml::GeneratorProfile::create(libcellml::GeneratorProfile::Profile::PYTHON);
+
+    EXPECT_EQ_FILE_CONTENTS("generator/cellml_unary_plus/model.py", generator->implementationCode(analyserModel, profile));
+}
+
 // Unary min/max tests.
 
 namespace {
@@ -90,193 +198,4 @@ TEST(GeneratorUnary, unaryMinMaxExample05)
     // algebraicVariables[0] = max(min(voi), constants[0]);
 
     expectUnaryMinMaxExample("example_05", true);
-}
-
-// Unary minus tests.
-
-TEST(GeneratorUnaryMinus, example01)
-{
-    // rates[0] = --1.0;
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_01.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-1.0);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example02)
-{
-    // rates[0] = --2.0*constants[0];
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_02.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-2.0*constants[0]);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example03)
-{
-    // rates[0] = --constants[1]/constants[0];
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_03.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-constants[1]/constants[0]);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example04)
-{
-    // rates[0] = -(-1.0);
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_04.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-1.0);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example05)
-{
-    // rates[0] = -(-constants[1]+constants[0]);
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_05.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -(-constants[1]+constants[0]);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example06)
-{
-    // rates[0] = -pow(-constants[1], constants[0]);
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_06.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = -pow(-constants[1], constants[0]);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryMinus, example07)
-{
-    // rates[0] = constants[1]-(-constants[0]);
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_minus/example_07.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_TRUE(implementationCode.find("rates[0] = constants[1]-(-constants[0]);\n") != std::string::npos);
-}
-
-TEST(GeneratorUnaryPlus, operandWithParentheses)
-{
-    auto parser = libcellml::Parser::create();
-    auto model = parser->parseModel(fileContents("generator/unary_plus/model.cellml"));
-
-    EXPECT_NE(nullptr, model);
-
-    auto analyser = libcellml::Analyser::create();
-
-    analyser->analyseModel(model);
-
-    EXPECT_EQ(size_t(0), analyser->issueCount());
-
-    auto generator = libcellml::Generator::create();
-    auto implementationCode = generator->implementationCode(analyser->analyserModel());
-
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[0] = voi*(voi+constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[1] = voi-(voi+constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[2] = voi/(voi+constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[3] = ((voi > 5.5) || constants[0]) && constants[0];\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[4] = (voi > 5.5)*constants[0];\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[5] = (voi+constants[0])*voi;\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[6] = voi/(voi*constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[7] = voi+(voi > 5.5);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[8] = -(voi+constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[9] = -voi*constants[0];\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[10] = voi-(-constants[0]);\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[11] = pow(constants[0], 1.0/(voi+constants[0]));\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraicVariables[12] = constants[0] || ((voi > 5.5) && constants[0]);\n"));
-
-    implementationCode = generator->implementationCode(analyser->analyserModel(), libcellml::GeneratorProfile::Profile::PYTHON);
-
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[0] = voi*(voi+constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[1] = voi-(voi+constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[2] = voi/(voi+constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[3] = and_func(or_func(gt_func(voi, 5.5), constants[0]), constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[4] = gt_func(voi, 5.5)*constants[0]\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[5] = (voi+constants[0])*voi\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[6] = voi/(voi*constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[7] = voi+gt_func(voi, 5.5)\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[8] = -(voi+constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[9] = -voi*constants[0]\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[10] = voi-(-constants[0])\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[11] = pow(constants[0], 1.0/(voi+constants[0]))\n"));
-    EXPECT_NE(std::string::npos, implementationCode.find("algebraic_variables[12] = or_func(constants[0], and_func(gt_func(voi, 5.5), constants[0]))\n"));
 }
