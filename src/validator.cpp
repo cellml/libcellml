@@ -24,6 +24,7 @@ limitations under the License.
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <unordered_set>
 
 #include "libcellml/importsource.h"
 #include "libcellml/reset.h"
@@ -280,6 +281,8 @@ bool isValidXmlName(const std::string &name)
  *
  * The private implementation for the Validator class.
  */
+using NameSet = std::unordered_set<std::string>; /**< Type definition for a set of names with constant-time lookup. */
+
 class Validator::ValidatorImpl: public LoggerImpl
 {
 public:
@@ -412,7 +415,7 @@ public:
      * @param variable The variable to validate.
      * @param variableNames A vector list of the name attributes of the @p variable and its siblings.
      */
-    void validateVariable(const VariablePtr &variable, const NameList &variableNames);
+    void validateVariable(const VariablePtr &variable, const NameSet &variableNames);
 
     /**
      * @brief Validate the @p reset using the CellML 2.0 Specification.
@@ -477,7 +480,7 @@ public:
      * @param component The component the @p node is a part of.
      * @param variableNames A list of variable names.
      */
-    void validateAndCleanCiNode(const XmlNodePtr &node, const ComponentPtr &component, const NameList &variableNames);
+    void validateAndCleanCiNode(const XmlNodePtr &node, const ComponentPtr &component, const NameSet &variableNames);
 
     /**
      * @brief Validate the text of a @c cn element.
@@ -503,7 +506,7 @@ public:
      * @param component The component that the math @c XmlNode @p node is contained within.
      * @param variableNames A @c vector list of the names of variables found within the @p component.
      */
-    void validateAndCleanMathCiCnNodes(XmlNodePtr &node, const ComponentPtr &component, const NameList &variableNames);
+    void validateAndCleanMathCiCnNodes(XmlNodePtr &node, const ComponentPtr &component, const NameSet &variableNames);
 
     /**
      * @brief Add a MathML-related issue.
@@ -1019,12 +1022,12 @@ void Validator::ValidatorImpl::validateComponent(const ComponentPtr &component, 
         }
     } else {
         // Check for variables in this component.
-        NameList variableNames;
+        NameSet variableNames;
         // Validate variable(s).
         for (size_t i = 0; i < component->variableCount(); ++i) {
             VariablePtr variable = component->variable(i);
             validateVariable(variable, variableNames);
-            variableNames.push_back(variable->name());
+            variableNames.insert(variable->name());
         }
         // Check for resets in this component.
         for (size_t i = 0; i < component->resetCount(); ++i) {
@@ -1344,12 +1347,12 @@ void Validator::ValidatorImpl::validateUnitsUnitsItem(size_t index, const UnitsP
     }
 }
 
-void Validator::ValidatorImpl::validateVariable(const VariablePtr &variable, const NameList &variableNames)
+void Validator::ValidatorImpl::validateVariable(const VariablePtr &variable, const NameSet &variableNames)
 {
     ComponentPtr component = owningComponent(variable);
     auto variableName = variable->name();
     if (!variableName.empty()) {
-        if (std::find(variableNames.begin(), variableNames.end(), variableName) != variableNames.end()) {
+        if (variableNames.count(variableName) != 0) {
             auto issue = Issue::IssueImpl::create();
             issue->mPimpl->setDescription("Component '" + component->name() + "' contains multiple variables with the name '" + variableName + "'. Valid variable names must be unique to their component.");
             issue->mPimpl->mItem->mPimpl->setComponent(component);
@@ -1598,12 +1601,9 @@ void Validator::ValidatorImpl::validateMath(const std::string &input, const Comp
         }
 
         XmlNodePtr nodeCopy = node;
-        NameList variableNames;
+        NameSet variableNames;
         for (size_t i = 0; i < component->variableCount(); ++i) {
-            std::string variableName = component->variable(i)->name();
-            if (std::find(variableNames.begin(), variableNames.end(), variableName) == variableNames.end()) {
-                variableNames.push_back(variableName);
-            }
+            variableNames.insert(component->variable(i)->name());
         }
 
         validateMathMLElements(nodeCopy, component);
@@ -1639,10 +1639,10 @@ void Validator::ValidatorImpl::validateMath(const std::string &input, const Comp
 
         mathNode = mathmlDoc->rootNode();
 
-        auto childCount = mathmlChildCount(mathNode);
-
-        for (size_t i = 0; i < childCount; ++i) {
-            validateMathMLElementsChildrenAndSiblings(mathmlChildNode(mathNode, i), component);
+        for (auto childNode = mathNode->firstChild(); childNode != nullptr; childNode = childNode->next()) {
+            if (childNode->isMathmlElement()) {
+                validateMathMLElementsChildrenAndSiblings(childNode, component);
+            }
         }
     }
 }
@@ -1728,13 +1728,13 @@ void Validator::ValidatorImpl::validateAndCleanCnNode(const XmlNodePtr &node, co
     }
 }
 
-void Validator::ValidatorImpl::validateAndCleanCiNode(const XmlNodePtr &node, const ComponentPtr &component, const NameList &variableNames)
+void Validator::ValidatorImpl::validateAndCleanCiNode(const XmlNodePtr &node, const ComponentPtr &component, const NameSet &variableNames)
 {
     XmlNodePtr childNode = node->firstChild();
     std::string textInNode = text(childNode);
     if (!textInNode.empty()) {
         // Check whether we can find this text as a variable name in this component.
-        if (std::find(variableNames.begin(), variableNames.end(), textInNode) == variableNames.end()) {
+        if (variableNames.count(textInNode) == 0) {
             auto issue = Issue::IssueImpl::create();
             issue->mPimpl->setDescription("MathML ci element has the child text '" + textInNode + "' which does not correspond with any variable names present in component '" + component->name() + "'.");
             issue->mPimpl->mItem->mPimpl->setMath(component);
@@ -1744,36 +1744,37 @@ void Validator::ValidatorImpl::validateAndCleanCiNode(const XmlNodePtr &node, co
     }
 }
 
-void Validator::ValidatorImpl::validateAndCleanMathCiCnNodes(XmlNodePtr &node, const ComponentPtr &component, const NameList &variableNames)
+void Validator::ValidatorImpl::validateAndCleanMathCiCnNodes(XmlNodePtr &node, const ComponentPtr &component, const NameSet &variableNames)
 {
-    if (node->isMathmlElement("cn")) {
-        validateAndCleanCnNode(node, component);
-    } else if (node->isMathmlElement("ci")) {
-        validateAndCleanCiNode(node, component, variableNames);
-    }
-    // Check children for ci/cn.
-    XmlNodePtr childNode = node->firstChild();
-    if (childNode != nullptr) {
-        validateAndCleanMathCiCnNodes(childNode, component, variableNames);
-    }
-    // Check siblings for ci/cn.
-    node = node->next();
-    if (node != nullptr) {
-        validateAndCleanMathCiCnNodes(node, component, variableNames);
+    // Check the node, its children, and then each of its following siblings in turn.
+    while (node != nullptr) {
+        if (node->isMathmlElement("cn")) {
+            validateAndCleanCnNode(node, component);
+        } else if (node->isMathmlElement("ci")) {
+            validateAndCleanCiNode(node, component, variableNames);
+        }
+        // Check children for ci/cn.
+        XmlNodePtr childNode = node->firstChild();
+        if (childNode != nullptr) {
+            validateAndCleanMathCiCnNodes(childNode, component, variableNames);
+        }
+        // Check siblings for ci/cn.
+        node = node->next();
     }
 }
 
 void Validator::ValidatorImpl::validateMathMLElement(const XmlNodePtr &node, const ComponentPtr &component)
 {
-    if (node != nullptr) {
-        if (!node->isComment() && !node->isText() && !isSupportedMathMLElement(node)) {
+    // Check the node, its children, and then each of its following siblings in turn.
+    for (auto currentNode = node; currentNode != nullptr; currentNode = currentNode->next()) {
+        if (!currentNode->isComment() && !currentNode->isText() && !isSupportedMathMLElement(currentNode)) {
             auto issue = Issue::IssueImpl::create();
-            issue->mPimpl->setDescription("Math has a '" + node->name() + "' element that is not a supported MathML element.");
+            issue->mPimpl->setDescription("Math has a '" + currentNode->name() + "' element that is not a supported MathML element.");
             issue->mPimpl->mItem->mPimpl->setMath(component);
             issue->mPimpl->setReferenceRule(Issue::ReferenceRule::MATH_CHILD);
             addIssue(issue);
         }
-        validateMathMLElements(node, component);
+        validateMathMLElement(currentNode->firstChild(), component);
     }
 }
 
