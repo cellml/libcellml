@@ -30,10 +30,12 @@ struct AnalyserInternalVariable;
 
 using AnalyserInternalEquationWeakPtr = std::weak_ptr<AnalyserInternalEquation>;
 using AnalyserInternalEquationPtr = std::shared_ptr<AnalyserInternalEquation>;
+using AnalyserInternalVariableWeakPtr = std::weak_ptr<AnalyserInternalVariable>;
 using AnalyserInternalVariablePtr = std::shared_ptr<AnalyserInternalVariable>;
 
 using AnalyserInternalEquationWeakPtrs = std::vector<AnalyserInternalEquationWeakPtr>;
 using AnalyserInternalEquationPtrs = std::vector<AnalyserInternalEquationPtr>;
+using AnalyserInternalVariableWeakPtrs = std::vector<AnalyserInternalVariableWeakPtr>;
 using AnalyserInternalVariablePtrs = std::vector<AnalyserInternalVariablePtr>;
 
 using AnalyserEquationPtrs = std::vector<AnalyserEquationPtr>;
@@ -64,7 +66,7 @@ struct AnalyserInternalVariable
 
     VariablePtr mInitialisingVariable;
     VariablePtr mVariable;
-    VariablePtrs mDependencies;
+    AnalyserInternalVariableWeakPtrs mDependencies;
 
     static AnalyserInternalVariablePtr create(const VariablePtr &variable);
 
@@ -90,7 +92,8 @@ struct AnalyserInternalEquation
 
     Type mType = Type::UNKNOWN;
 
-    VariablePtrs mDependencies;
+    AnalyserInternalVariablePtrs mDependencies;
+    AnalyserInternalVariablePtrs mRateDependencies;
 
     AnalyserEquationAstPtr mAst;
 
@@ -124,10 +127,13 @@ struct AnalyserInternalEquation
     static bool hasNonConstantVariables(const AnalyserInternalVariablePtrs &variables);
     bool hasNonConstantVariables();
 
-    bool variableOnLhsRhs(const AnalyserInternalVariablePtr &variable,
+    bool variableOnLhsRhs(const AnalyserModelPtr &analyserModel,
+                          const AnalyserInternalVariablePtr &variable,
                           const AnalyserEquationAstPtr &astChild);
-    bool variableOnRhs(const AnalyserInternalVariablePtr &variable);
-    bool variableOnLhsOrRhs(const AnalyserInternalVariablePtr &variable);
+    bool variableOnRhs(const AnalyserModelPtr &analyserModel,
+                       const AnalyserInternalVariablePtr &variable);
+    bool variableOnLhsOrRhs(const AnalyserModelPtr &analyserModel,
+                            const AnalyserInternalVariablePtr &variable);
 
     bool check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems);
 };

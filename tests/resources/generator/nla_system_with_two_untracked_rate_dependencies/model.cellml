@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model name="my_model" xmlns="http://www.cellml.org/cellml/2.0#" xmlns:cellml="http://www.cellml.org/cellml/2.0#">
+    <!-- The NLA needs an untracked algebraic dependency chain containing two intermediates before reaching dx/dt.
+         q = y, q = s + 1, s = r + 1, r = 3*dx/dt + x, dx/dt = -x -->
+    <component name="my_component">
+        <variable name="t" units="dimensionless"/>
+        <variable initial_value="1" name="x" units="dimensionless"/>
+        <variable name="y" units="dimensionless"/>
+        <variable name="q" units="dimensionless"/>
+        <variable name="s" units="dimensionless"/>
+        <variable name="r" units="dimensionless"/>
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply><eq/><ci>q</ci><ci>y</ci></apply>
+            <apply><eq/><ci>q</ci><apply><plus/><ci>s</ci><cn cellml:units="dimensionless">1</cn></apply></apply>
+            <apply><eq/><ci>s</ci><apply><plus/><ci>r</ci><cn cellml:units="dimensionless">1</cn></apply></apply>
+            <apply><eq/><ci>r</ci><apply><plus/><apply><times/><cn cellml:units="dimensionless">3</cn><apply><diff/><bvar><ci>t</ci></bvar><ci>x</ci></apply></apply><ci>x</ci></apply></apply>
+            <apply><eq/><apply><diff/><bvar><ci>t</ci></bvar><ci>x</ci></apply><apply><minus/><ci>x</ci></apply></apply>
+        </math>
+    </component>
+</model>
