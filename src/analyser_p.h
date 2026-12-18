@@ -14,6 +14,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+#include <functional>
+
 #include "libcellml/analyser.h"
 #include "libcellml/generatorprofile.h"
 #include "libcellml/issue.h"
@@ -129,7 +131,10 @@ struct AnalyserInternalEquation
     bool variableOnRhs(const AnalyserInternalVariablePtr &variable);
     bool variableOnLhsOrRhs(const AnalyserInternalVariablePtr &variable);
 
-    bool check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems);
+    using LocalVariableFinder = std::function<VariablePtr(const ComponentPtr &, const VariablePtr &)>;
+
+    bool check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems,
+               const LocalVariableFinder &localVariableFinder);
 };
 
 /**
@@ -178,6 +183,9 @@ public:
     AnalyserInternalVariablePtrs mInternalVariables;
     std::unordered_map<std::uintptr_t, AnalyserInternalVariablePtr> mInternalVariableMap;
     std::unordered_map<size_t, AnalyserInternalVariablePtr> mInternalVariableGroupMap;
+    const Component *mVariablesByNameComponent = nullptr;
+    std::unordered_map<std::string, VariablePtr> mVariablesByName;
+    std::unordered_map<const Component *, std::unordered_map<size_t, VariablePtr>> mLocalVariablesByGroup;
     AnalyserInternalEquationPtrs mInternalEquations;
 
     GeneratorProfilePtr mGeneratorProfile = GeneratorProfile::create();
@@ -188,6 +196,8 @@ public:
     AnalyserImpl();
 
     AnalyserInternalVariablePtr internalVariable(const VariablePtr &variable);
+    VariablePtr componentVariable(const ComponentPtr &component, const std::string &name);
+    VariablePtr localVariable(const ComponentPtr &component, const VariablePtr &variable);
 
     VariablePtr voiFirstOccurrence(const VariablePtr &variable,
                                    const ComponentPtr &component);

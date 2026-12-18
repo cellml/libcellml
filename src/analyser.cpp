@@ -202,7 +202,8 @@ bool AnalyserInternalEquation::variableOnLhsOrRhs(const AnalyserInternalVariable
            || variableOnRhs(variable);
 }
 
-bool AnalyserInternalEquation::check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems)
+bool AnalyserInternalEquation::check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems,
+                                     const LocalVariableFinder &localVariableFinder)
 {
     // Nothing to check if the equation has a known type.
 
@@ -292,12 +293,19 @@ bool AnalyserInternalEquation::check(const AnalyserModelPtr &analyserModel, bool
                              mVariables;
 
         for (const auto &variable : variables) {
-            auto i = MAX_SIZE_T;
-            VariablePtr localVariable;
+            // The first variable of our component that is equivalent to the
+            // variable, found through the lookup we were given or, failing
+            // that, by going through our component's variables.
 
-            do {
-                localVariable = mComponent->variable(++i);
-            } while (!analyserModel->areEquivalentVariables(variable->mVariable, localVariable));
+            auto localVariable = localVariableFinder(mComponent, variable->mVariable);
+
+            if (localVariable == nullptr) {
+                auto i = MAX_SIZE_T;
+
+                do {
+                    localVariable = mComponent->variable(++i);
+                } while (!analyserModel->areEquivalentVariables(variable->mVariable, localVariable));
+            }
 
             variable->setVariable(localVariable, false);
 
@@ -399,6 +407,62 @@ Analyser::AnalyserImpl::AnalyserImpl()
     mGeneratorProfile->setPiString("pi");
     mGeneratorProfile->setInfString("infinity");
     mGeneratorProfile->setNanString("notanumber");
+}
+
+VariablePtr Analyser::AnalyserImpl::componentVariable(const ComponentPtr &component, const std::string &name)
+{
+    // Return the first variable of the given component that has the given name
+    // (as Component::variable() does), using a lookup that is built once per
+    // component.
+
+    if (mVariablesByNameComponent != component.get()) {
+        mVariablesByNameComponent = component.get();
+
+        mVariablesByName.clear();
+
+        for (size_t i = 0; i < component->variableCount(); ++i) {
+            auto variable = component->variable(i);
+
+            mVariablesByName.emplace(variable->name(), variable);
+        }
+    }
+
+    auto it = mVariablesByName.find(name);
+
+    return (it != mVariablesByName.end()) ? it->second : nullptr;
+}
+
+VariablePtr Analyser::AnalyserImpl::localVariable(const ComponentPtr &component, const VariablePtr &variable)
+{
+    // Return the first variable of the given component that is equivalent to
+    // the given variable, using a lookup (by equivalence group) that is built
+    // once per component.
+
+    const auto &cache = mAnalyserModel->mPimpl->mEquivalentVariableCache;
+    auto componentIt = mLocalVariablesByGroup.find(component.get());
+
+    if (componentIt == mLocalVariablesByGroup.end()) {
+        componentIt = mLocalVariablesByGroup.emplace(component.get(), std::unordered_map<size_t, VariablePtr> {}).first;
+
+        for (size_t i = 0; i < component->variableCount(); ++i) {
+            auto componentVariable = component->variable(i);
+            auto groupIt = cache.find(reinterpret_cast<uintptr_t>(componentVariable.get()));
+
+            if (groupIt != cache.end()) {
+                componentIt->second.emplace(groupIt->second, componentVariable);
+            }
+        }
+    }
+
+    auto groupIt = cache.find(reinterpret_cast<uintptr_t>(variable.get()));
+
+    if (groupIt == cache.end()) {
+        return nullptr;
+    }
+
+    auto variableIt = componentIt->second.find(groupIt->second);
+
+    return (variableIt != componentIt->second.end()) ? variableIt->second : nullptr;
 }
 
 AnalyserInternalVariablePtr Analyser::AnalyserImpl::internalVariable(const VariablePtr &variable)
@@ -768,7 +832,7 @@ void Analyser::AnalyserImpl::analyseNode(const XmlNodePtr &node,
 
     } else if (node->isMathmlElement("ci")) {
         auto variableName = node->firstChild()->convertToStrippedString();
-        auto variable = component->variable(variableName);
+        auto variable = componentVariable(component, variableName);
         // Note: we always have a variable. Indeed, if we were not to have one,
         //       it would mean that `variableName` is the name of a variable
         //       that is referenced in an equation, but not defined anywhere,
@@ -2787,6 +2851,9 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
     mInternalVariables.clear();
     mInternalVariableMap.clear();
     mInternalVariableGroupMap.clear();
+    mVariablesByNameComponent = nullptr;
+    mVariablesByName.clear();
+    mLocalVariablesByGroup.clear();
     mInternalEquations.clear();
 
     mCiCnUnits.clear();
@@ -2988,12 +3055,15 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
     auto loopNumber = 1;
     bool relevantCheck;
     auto checkNlaSystems = false;
+    AnalyserInternalEquation::LocalVariableFinder localVariableFinder = [this](const ComponentPtr &component, const VariablePtr &variable) {
+        return localVariable(component, variable);
+    };
 
     do {
         relevantCheck = false;
 
         for (const auto &internalEquation : mInternalEquations) {
-            relevantCheck = internalEquation->check(mAnalyserModel, checkNlaSystems)
+            relevantCheck = internalEquation->check(mAnalyserModel, checkNlaSystems, localVariableFinder)
                             || relevantCheck;
         }
 
