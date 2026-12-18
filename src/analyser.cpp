@@ -202,8 +202,7 @@ bool AnalyserInternalEquation::variableOnLhsOrRhs(const AnalyserInternalVariable
            || variableOnRhs(variable);
 }
 
-bool AnalyserInternalEquation::check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems,
-                                     const LocalVariableFinder &localVariableFinder)
+bool AnalyserInternalEquation::check(bool checkNlaSystems, const LocalVariableFinder &localVariableFinder)
 {
     // Nothing to check if the equation has a known type.
 
@@ -293,21 +292,13 @@ bool AnalyserInternalEquation::check(const AnalyserModelPtr &analyserModel, bool
                              mVariables;
 
         for (const auto &variable : variables) {
-            // The first variable of our component that is equivalent to the
-            // variable, found through the lookup we were given or, failing
-            // that, by going through our component's variables.
+            // Use the first variable of our component that is equivalent to
+            // the variable.
+            // Note: there is always one since the variable is tracked by this
+            //       equation because one of our component's variables, which
+            //       is equivalent to it, is referenced in the equation.
 
-            auto localVariable = localVariableFinder(mComponent, variable->mVariable);
-
-            if (localVariable == nullptr) {
-                auto i = MAX_SIZE_T;
-
-                do {
-                    localVariable = mComponent->variable(++i);
-                } while (!analyserModel->areEquivalentVariables(variable->mVariable, localVariable));
-            }
-
-            variable->setVariable(localVariable, false);
+            variable->setVariable(localVariableFinder(mComponent, variable->mVariable), false);
 
             if (variable->mType == AnalyserInternalVariable::Type::UNKNOWN) {
                 variable->mType = mComputedTrueConstant ?
@@ -414,6 +405,11 @@ VariablePtr Analyser::AnalyserImpl::componentVariable(const ComponentPtr &compon
     // Return the first variable of the given component that has the given name
     // (as Component::variable() does), using a lookup that is built once per
     // component.
+    // Note: we always have a variable. Indeed, if we were not to have one, it
+    //       would mean that the name is the name of a variable that is
+    //       referenced in an equation, but not defined anywhere, something
+    //       that is not allowed in CellML and will therefore be reported when
+    //       we validate the model.
 
     if (mVariablesByNameComponent != component.get()) {
         mVariablesByNameComponent = component.get();
@@ -427,9 +423,7 @@ VariablePtr Analyser::AnalyserImpl::componentVariable(const ComponentPtr &compon
         }
     }
 
-    auto it = mVariablesByName.find(name);
-
-    return (it != mVariablesByName.end()) ? it->second : nullptr;
+    return mVariablesByName.at(name);
 }
 
 VariablePtr Analyser::AnalyserImpl::localVariable(const ComponentPtr &component, const VariablePtr &variable)
@@ -437,6 +431,8 @@ VariablePtr Analyser::AnalyserImpl::localVariable(const ComponentPtr &component,
     // Return the first variable of the given component that is equivalent to
     // the given variable, using a lookup (by equivalence group) that is built
     // once per component.
+    // Note: every variable of the model is in the analyser model's equivalent
+    //       variables cache.
 
     const auto &cache = mAnalyserModel->mPimpl->mEquivalentVariableCache;
     auto componentIt = mLocalVariablesByGroup.find(component.get());
@@ -446,23 +442,12 @@ VariablePtr Analyser::AnalyserImpl::localVariable(const ComponentPtr &component,
 
         for (size_t i = 0; i < component->variableCount(); ++i) {
             auto componentVariable = component->variable(i);
-            auto groupIt = cache.find(reinterpret_cast<uintptr_t>(componentVariable.get()));
 
-            if (groupIt != cache.end()) {
-                componentIt->second.emplace(groupIt->second, componentVariable);
-            }
+            componentIt->second.emplace(cache.at(reinterpret_cast<uintptr_t>(componentVariable.get())), componentVariable);
         }
     }
 
-    auto groupIt = cache.find(reinterpret_cast<uintptr_t>(variable.get()));
-
-    if (groupIt == cache.end()) {
-        return nullptr;
-    }
-
-    auto variableIt = componentIt->second.find(groupIt->second);
-
-    return (variableIt != componentIt->second.end()) ? variableIt->second : nullptr;
+    return componentIt->second.at(cache.at(reinterpret_cast<uintptr_t>(variable.get())));
 }
 
 AnalyserInternalVariablePtr Analyser::AnalyserImpl::internalVariable(const VariablePtr &variable)
@@ -3063,7 +3048,7 @@ void Analyser::AnalyserImpl::analyseModel(const ModelPtr &model)
         relevantCheck = false;
 
         for (const auto &internalEquation : mInternalEquations) {
-            relevantCheck = internalEquation->check(mAnalyserModel, checkNlaSystems, localVariableFinder)
+            relevantCheck = internalEquation->check(checkNlaSystems, localVariableFinder)
                             || relevantCheck;
         }
 

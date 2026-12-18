@@ -133,8 +133,7 @@ struct AnalyserInternalEquation
 
     using LocalVariableFinder = std::function<VariablePtr(const ComponentPtr &, const VariablePtr &)>;
 
-    bool check(const AnalyserModelPtr &analyserModel, bool checkNlaSystems,
-               const LocalVariableFinder &localVariableFinder);
+    bool check(bool checkNlaSystems, const LocalVariableFinder &localVariableFinder);
 };
 
 /**
